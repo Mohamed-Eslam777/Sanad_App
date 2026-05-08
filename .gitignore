@@ -27,6 +27,14 @@ mobile_app/.pub/
 mobile_app/.DS_Store
 
 # OS / editor noise
+.idea/
+**/.idea/
+.vscode/settings.json
+**/.metadata
+mobile_app/.metadata
+mobile_app/android/.metadata
+mobile_app/linux/flutter/generated_plugins.cmake
+mobile_app/**/generated_plugins.cmake
 .DS_Store
 Thumbs.db
 *.log
