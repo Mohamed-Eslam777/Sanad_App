@@ -16,6 +16,7 @@ migrate_working_dir/
 .env
 *.env
 !.env.example
+assets/app_config.env
 
 # IntelliJ related
 *.iml
