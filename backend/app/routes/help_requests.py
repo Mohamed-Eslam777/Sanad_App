@@ -1,0 +1,255 @@
+from fastapi import APIRouter, Form, HTTPException
+from sqlmodel import Session, select
+from sqlalchemy import case, desc
+from datetime import datetime
+import asyncio
+from app.database import engine
+from app.models.user import User
+from app.models.help_request import HelpRequest
+from app.middleware import _BAN_MESSAGE
+from app.services.notification import notify_volunteers_new_request
+
+router = APIRouter()
+
+@router.post("/help-requests/")
+async def create_help_request(
+    individual_id: int = Form(...),
+    request_type: str = Form(...),
+    description: str = Form(...),
+    location: str = Form(...),
+    latitude: float | None = Form(None),
+    longitude: float | None = Form(None),
+):
+    with Session(engine) as session:
+        user = session.get(User, individual_id)
+        if not user:
+            raise HTTPException(status_code=404, detail="المستخدم غير موجود")
+        if not user.is_active:
+            raise HTTPException(status_code=403, detail=_BAN_MESSAGE)
+        if user.role != "needy":
+            raise HTTPException(status_code=403, detail="فقط الأفراد يمكنهم إنشاء طلبات مساعدة")
+
+        new_request = HelpRequest(
+            individual_id=individual_id,
+            request_type=request_type,
+            description=description,
+            location=location,
+            latitude=latitude,
+            longitude=longitude,
+            status="pending"
+        )
+
+        session.add(new_request)
+        session.commit()
+        session.refresh(new_request)
+
+        request_data = {
+            "id": new_request.id,
+            "request_type": request_type,
+            "description": description,
+            "location": location,
+            "latitude": latitude,
+            "longitude": longitude,
+            "individual_name": user.name,
+            "individual_phone": user.phone,
+            "disability_type": user.disability_type
+        }
+
+        asyncio.create_task(notify_volunteers_new_request(new_request.id, request_data))
+        return {"status": "success", "request_id": new_request.id}
+
+
+@router.get("/help-requests/active")
+async def get_active_requests():
+    with Session(engine) as session:
+        requests = session.exec(select(HelpRequest).where(HelpRequest.status == "pending")).all()
+        
+        result = []
+        for req in requests:
+            individual = session.get(User, req.individual_id)
+            if individual:
+                result.append({
+                    "id": req.id,
+                    "request_type": req.request_type,
+                    "description": req.description,
+                    "location": req.location,
+                    "latitude": req.latitude,
+                    "longitude": req.longitude,
+                    "created_at": req.created_at,
+                    "individual": {
+                        "id": individual.id,
+                        "name": individual.name,
+                        "phone": individual.phone,
+                        "selfie_path": individual.selfie_path,
+                        "disability_type": individual.disability_type
+                    }
+                })
+        return result
+
+
+@router.get("/help-requests/my-requests/{user_id}")
+async def get_my_requests(user_id: int):
+    with Session(engine) as session:
+        requests = session.exec(
+            select(HelpRequest)
+            .where(HelpRequest.individual_id == user_id)
+            .order_by(
+                case(
+                    (HelpRequest.status == "pending", 0),
+                    (HelpRequest.status == "accepted", 1),
+                    else_=2
+                ),
+                desc(HelpRequest.created_at)
+            )
+        ).all()
+        
+        result = []
+        for req in requests:
+            request_data = {
+                "id": req.id,
+                "request_type": req.request_type,
+                "description": req.description,
+                "location": req.location,
+                "status": req.status,
+                "created_at": req.created_at,
+                "volunteer": None
+            }
+            if req.volunteer_id:
+                volunteer = session.get(User, req.volunteer_id)
+                if volunteer:
+                    request_data["volunteer"] = {
+                        "id": volunteer.id,
+                        "name": volunteer.name,
+                        "phone": volunteer.phone,
+                        "selfie_path": volunteer.selfie_path
+                    }
+            result.append(request_data)
+        return result
+
+
+@router.get("/help-requests/my-accepted/{volunteer_id}")
+async def get_my_accepted_requests(volunteer_id: int):
+    with Session(engine) as session:
+        requests = session.exec(
+            select(HelpRequest).where(
+                HelpRequest.volunteer_id == volunteer_id,
+                HelpRequest.status.in_(["accepted", "confirmed"])
+            )
+        ).all()
+        
+        result = []
+        for req in requests:
+            individual = session.get(User, req.individual_id)
+            if individual:
+                result.append({
+                    "id": req.id,
+                    "request_type": req.request_type,
+                    "description": req.description,
+                    "location": req.location,
+                    "status": req.status,
+                    "created_at": req.created_at,
+                    "individual": {
+                        "id": individual.id,
+                        "name": individual.name,
+                        "phone": individual.phone,
+                        "selfie_path": individual.selfie_path,
+                        "disability_type": individual.disability_type
+                    }
+                })
+        return result
+
+@router.patch("/help-requests/{request_id}/cancel")
+async def cancel_help_request(
+    request_id: int,
+    individual_id: int = Form(...)
+):
+    with Session(engine) as session:
+        request = session.get(HelpRequest, request_id)
+        if not request:
+            raise HTTPException(status_code=404, detail="الطلب غير موجود")
+            
+        if request.individual_id != individual_id:
+            raise HTTPException(status_code=403, detail="غير مصرح لك بإلغاء هذا الطلب")
+            
+        if request.status not in ["pending", "accepted"]:
+            raise HTTPException(status_code=400, detail="لا يمكن إلغاء الطلب في هذه المرحلة")
+            
+        cancel_type = "Silent Cancel"
+        if request.status == "accepted":
+            cancel_type = "Active Cancel"
+            request.volunteer_id = None
+            
+        request.status = "cancelled"
+        request.updated_at = datetime.now().isoformat()
+        
+        session.add(request)
+        session.commit()
+        return {"status": "success", "message": "تم إلغاء الطلب بنجاح", "cancel_type": cancel_type}
+
+
+@router.post("/help-requests/{request_id}/accept")
+async def volunteer_accept_request(
+    request_id: int,
+    volunteer_id: int = Form(...)
+):
+    with Session(engine) as session:
+        volunteer = session.get(User, volunteer_id)
+        if not volunteer:
+            raise HTTPException(status_code=404, detail="المتطوع غير موجود")
+        if not volunteer.is_active:
+            raise HTTPException(status_code=403, detail=_BAN_MESSAGE)
+        if volunteer.role != "volunteer":
+            raise HTTPException(status_code=403, detail="فقط المتطوعين يمكنهم قبول الطلبات")
+        
+        request = session.get(HelpRequest, request_id)
+        if not request:
+            raise HTTPException(status_code=404, detail="الطلب غير موجود")
+        if request.status != "pending":
+            raise HTTPException(status_code=400, detail="هذا الطلب غير متاح")
+        
+        request.volunteer_id = volunteer_id
+        request.status = "accepted"
+        request.updated_at = datetime.now().isoformat()
+        
+        session.add(request)
+        session.commit()
+        return {"status": "success", "message": "تم قبول الطلب بنجاح"}
+
+
+@router.post("/help-requests/{request_id}/individual-response")
+async def individual_respond_to_volunteer(
+    request_id: int,
+    action: str = Form(...)  # "accept" or "reject"
+):
+    with Session(engine) as session:
+        request = session.get(HelpRequest, request_id)
+        if not request:
+            raise HTTPException(status_code=404, detail="الطلب غير موجود")
+        
+        if action == "accept":
+            request.status = "confirmed"
+        elif action == "reject":
+            request.volunteer_id = None
+            request.status = "pending"
+        else:
+            raise HTTPException(status_code=400, detail="إجراء غير صحيح")
+        
+        request.updated_at = datetime.now().isoformat()
+        session.add(request)
+        session.commit()
+        return {"status": "success", "message": "تم تحديث الطلب"}
+
+
+@router.post("/help-requests/{request_id}/complete")
+async def complete_request(request_id: int):
+    with Session(engine) as session:
+        request = session.get(HelpRequest, request_id)
+        if not request:
+            raise HTTPException(status_code=404, detail="الطلب غير موجود")
+        
+        request.status = "completed"
+        request.updated_at = datetime.now().isoformat()
+        
+        session.add(request)
+        session.commit()
+        return {"status": "success", "message": "تم إكمال الطلب"}

@@ -1,0 +1,104 @@
+from fastapi import WebSocket
+from typing import Dict, Set
+from datetime import datetime
+
+class ConnectionManager:
+    """Manages WebSocket connections for real-time notifications"""
+    
+    def __init__(self):
+        self.active_connections: Dict[int, Set[WebSocket]] = {}
+    
+    async def connect(self, websocket: WebSocket, volunteer_id: int):
+        """Accept and store a new WebSocket connection"""
+        await websocket.accept()
+        if volunteer_id not in self.active_connections:
+            self.active_connections[volunteer_id] = set()
+        self.active_connections[volunteer_id].add(websocket)
+        print(f"✅ Volunteer {volunteer_id} connected. Total connections: {len(self.active_connections[volunteer_id])}")
+    
+    def disconnect(self, websocket: WebSocket, volunteer_id: int):
+        """Remove a WebSocket connection"""
+        if volunteer_id in self.active_connections:
+            self.active_connections[volunteer_id].discard(websocket)
+            if not self.active_connections[volunteer_id]:
+                del self.active_connections[volunteer_id]
+        print(f"❌ Volunteer {volunteer_id} disconnected")
+    
+    async def send_personal_message(self, message: dict, volunteer_id: int):
+        """Send a message to a specific volunteer (all their connections)"""
+        if volunteer_id in self.active_connections:
+            disconnected = set()
+            for connection in self.active_connections[volunteer_id]:
+                try:
+                    await connection.send_json(message)
+                    print(f"📤 Sent notification to volunteer {volunteer_id}")
+                except Exception as e:
+                    print(f"❌ Failed to send to volunteer {volunteer_id}: {e}")
+                    disconnected.add(connection)
+            
+            # Clean up disconnected connections
+            for conn in disconnected:
+                self.active_connections[volunteer_id].discard(conn)
+    
+    async def broadcast_to_all_volunteers(self, message: dict):
+        """Broadcast a message to all connected volunteers"""
+        for volunteer_id in list(self.active_connections.keys()):
+            await self.send_personal_message(message, volunteer_id)
+    
+    def get_active_volunteers(self) -> list:
+        """Get list of currently connected volunteer IDs"""
+        return list(self.active_connections.keys())
+
+# Global connection manager instance
+manager = ConnectionManager()
+
+async def notify_volunteers_new_request(request_id: int, request_data: dict):
+    """
+    Send notification to all active volunteers about a new help request
+    Call this function when a new help request is created
+    """
+    notification = {
+        "type": "new_help_request",
+        "request_id": request_id,
+        "title": "طلب مساعدة جديد",
+        "body": f"طلب جديد: {request_data.get('request_type', 'مساعدة')}",
+        "data": request_data,
+        "timestamp": datetime.now().isoformat()
+    }
+    
+    await manager.broadcast_to_all_volunteers(notification)
+
+async def notify_volunteer_request_accepted(volunteer_id: int, request_data: dict):
+    """
+    Notify a specific volunteer that their offer was accepted by the individual
+    """
+    notification = {
+        "type": "request_accepted",
+        "request_id": request_data.get('id'),
+        "title": "تم قبول عرضك",
+        "body": f"قبل الشخص المحتاج عرضك للمساعدة",
+        "data": request_data,
+        "timestamp": datetime.now().isoformat()
+    }
+    
+    await manager.send_personal_message(notification, volunteer_id)
+
+async def notify_individual_volunteer_offered(individual_id: int, request_data: dict, volunteer_data: dict):
+    """
+    Notify an individual that a volunteer offered to help
+    """
+    notification = {
+        "type": "volunteer_offered",
+        "request_id": request_data.get('id'),
+        "title": "متطوع جديد",
+        "body": f"تقدم {volunteer_data.get('name')} لمساعدتك",
+        "data": {
+            "request": request_data,
+            "volunteer": volunteer_data
+        },
+        "timestamp": datetime.now().isoformat()
+    }
+    # Currently only volunteers have WebSockets in the implementation.
+    # To notify the individual, they would need a WebSocket connection too,
+    # or this will be handled via FCM push notifications eventually.
+    pass

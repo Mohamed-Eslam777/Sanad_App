@@ -1,0 +1,25 @@
+# Core Framework
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+
+# Database
+sqlmodel==0.0.14
+sqlalchemy==2.0.25
+
+# File Handling
+python-multipart==0.0.6
+
+# Security - Password Hashing
+# passlib 1.7.4 crashes on bcrypt >=4.x / Python 3.14 (__about__ removed).
+# Use the community fork that patches this, or pin bcrypt to a known-good version.
+passlib[bcrypt]==1.7.4
+bcrypt==4.0.1
+
+# Security - JWT (for future token-based auth; SECRET_KEY already in .env)
+python-jose[cryptography]==3.3.0
+
+# WebSocket support (required by uvicorn[standard] but listed explicitly)
+websockets==12.0
+
+# Environment Variables
+python-dotenv==1.0.0

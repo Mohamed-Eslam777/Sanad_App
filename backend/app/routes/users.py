@@ -1,0 +1,218 @@
+from fastapi import APIRouter, Depends, HTTPException, Request, Header
+from sqlmodel import Session, select
+from typing import Optional
+import os
+import uuid
+from datetime import datetime
+from app.database import get_session, engine
+from app.models.user import User
+from app.models.help_request import HelpRequest
+from app.models.chat_message import ChatMessage
+from app.models.rating import Rating
+from app.models.password_reset import PasswordReset
+from app.security import hash_password
+from app.validators import validate_phone_or_raise
+
+router = APIRouter()
+ADMIN_SECRET = os.getenv("ADMIN_SECRET", "change-this-admin-secret")
+
+@router.get("/users/me/{user_id}")
+async def get_user_profile(user_id: int):
+    with Session(engine) as session:
+        user = session.get(User, user_id)
+        if not user:
+            raise HTTPException(status_code=404, detail="المستخدم غير موجود")
+        
+        return {
+            "id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "phone": user.phone,
+            "role": user.role,
+            "age": user.age,
+            "gender": user.gender,
+            "disability_type": user.disability_type,
+            "selfie_path": user.selfie_path,
+            "id_card_path": user.id_card_path,
+            "is_active": user.is_active
+        }
+
+
+@router.put("/users/me/{user_id}")
+async def update_user_profile(user_id: int, request: Request):
+    content_type = request.headers.get("content-type", "")
+    phone = None
+    password = None
+    selfie = None
+
+    if "application/json" in content_type:
+        body = await request.json()
+        phone = body.get("phone")
+        password = body.get("password")
+    elif "multipart/form-data" in content_type:
+        form = await request.form()
+        phone = form.get("phone")
+        password = form.get("password")
+        selfie = form.get("selfie")
+        if isinstance(selfie, str):
+            selfie = None
+
+    with Session(engine) as session:
+        user = session.get(User, user_id)
+        if not user:
+            raise HTTPException(status_code=404, detail="المستخدم غير موجود")
+        
+        if phone:
+            validate_phone_or_raise(phone)
+            user.phone = phone
+        
+        if password:
+            if len(password) < 6:
+                raise HTTPException(status_code=400, detail="كلمة المرور يجب أن تكون 6 أحرف على الأقل")
+            user.password = hash_password(password)
+        
+        if selfie and getattr(selfie, "filename", None):
+            os.makedirs("uploads", exist_ok=True)
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            unique_id = str(uuid.uuid4())[:8]
+            selfie_ext = os.path.splitext(selfie.filename)[1] if selfie.filename else ".jpg"
+            selfie_filename = f"selfie_{timestamp}_{unique_id}{selfie_ext}"
+            selfie_path = f"uploads/{selfie_filename}"
+            
+            try:
+                if user.selfie_path and os.path.exists(user.selfie_path):
+                    os.remove(user.selfie_path)
+                with open(selfie_path, "wb") as f:
+                    f.write(await selfie.read())
+                user.selfie_path = selfie_path
+            except Exception as e:
+                raise HTTPException(status_code=500, detail=f"فشل حفظ الصورة: {str(e)}")
+        
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+        
+        return {
+            "status": "success",
+            "message": "تم تحديث الملف الشخصي بنجاح",
+            "user": {"id": user.id, "name": user.name, "phone": user.phone, "selfie_path": user.selfie_path}
+        }
+
+
+@router.get("/users/{user_id}/public_profile")
+async def get_user_public_profile_v2(user_id: int, session: Session = Depends(get_session)):
+    user = session.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="المستخدم غير موجود")
+    
+    if user.role == "volunteer":
+        ratings = session.exec(select(Rating).where(Rating.volunteer_id == user_id)).all()
+    else:
+        ratings = [] 
+        
+    ratings_list = []
+    total_score = 0
+    for r in ratings:
+        rater_id = r.individual_id if user.role == "volunteer" else r.volunteer_id
+        rater = session.get(User, rater_id)
+        
+        ratings_list.append({
+            "id": r.id,
+            "reviewer_name": rater.name if rater else "مستخدم مجهول",
+            "rating": r.rating,
+            "comment": r.comment,
+            "created_at": r.created_at
+        })
+        total_score += r.rating
+    
+    avg_rating = 0.0
+    if len(ratings) > 0:
+        avg_rating = round(total_score / len(ratings), 1)
+        
+    return {
+        "id": user.id,
+        "name": user.name,
+        "phone": user.phone,
+        "role": user.role,
+        "selfie_path": user.selfie_path,
+        "average_rating": avg_rating,
+        "total_reviews": len(ratings),
+        "reviews": ratings_list
+    }
+
+
+@router.get("/users/{user_id}/profile")
+async def get_volunteer_public_profile(user_id: int, session: Session = Depends(get_session)):
+    user = session.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="المستخدم غير موجود")
+    if user.role != "volunteer":
+        raise HTTPException(status_code=400, detail="هذا البريد يخص فرد وليس متطوع")
+    
+    ratings = session.exec(select(Rating).where(Rating.volunteer_id == user_id)).all()
+    ratings_list = []
+    total_score = 0
+    for r in ratings:
+        individual = session.get(User, r.individual_id)
+        ratings_list.append({
+            "id": r.id,
+            "rating": r.rating,
+            "comment": r.comment,
+            "individual_name": individual.name if individual else "مستخدم مجهول",
+            "created_at": r.created_at
+        })
+        total_score += r.rating
+    
+    avg_rating = 0.0
+    if len(ratings) > 0:
+        avg_rating = round(total_score / len(ratings), 2)
+        
+    return {
+        "id": user.id,
+        "name": user.name,
+        "phone": user.phone,
+        "selfie_path": user.selfie_path,
+        "average_rating": avg_rating,
+        "total_ratings": len(ratings),
+        "ratings": ratings_list
+    }
+
+
+@router.delete("/users/{user_id}")
+async def delete_user(
+    user_id: int,
+    requester_id: Optional[int] = None,
+    x_admin_secret: Optional[str] = Header(None)
+):
+    with Session(engine) as session:
+        user = session.get(User, user_id)
+        if not user:
+            raise HTTPException(status_code=404, detail="المستخدم غير موجود")
+            
+        is_admin = (x_admin_secret == ADMIN_SECRET)
+        if not is_admin and requester_id != user_id:
+            raise HTTPException(status_code=403, detail="غير مصرح: لا يمكنك حذف حساب مستخدم آخر")
+            
+        resets = session.exec(select(PasswordReset).where(PasswordReset.phone_number == user.phone)).all()
+        for r in resets: session.delete(r)
+            
+        chats = session.exec(select(ChatMessage).where((ChatMessage.sender_id == user_id) | (ChatMessage.receiver_id == user_id))).all()
+        for c in chats: session.delete(c)
+            
+        ratings = session.exec(select(Rating).where((Rating.volunteer_id == user_id) | (Rating.individual_id == user_id))).all()
+        for r in ratings: session.delete(r)
+            
+        if user.role == "needy":
+            requests = session.exec(select(HelpRequest).where(HelpRequest.individual_id == user_id)).all()
+            for req in requests: session.delete(req)
+        elif user.role == "volunteer":
+            requests = session.exec(select(HelpRequest).where(HelpRequest.volunteer_id == user_id)).all()
+            for req in requests:
+                req.volunteer_id = None
+                req.status = "pending"
+                req.updated_at = datetime.now().isoformat()
+                session.add(req)
+                
+        session.delete(user)
+        session.commit()
+        return {"status": "success", "message": "تم حذف الحساب وجميع البيانات المتعلقة بنجاح"}
