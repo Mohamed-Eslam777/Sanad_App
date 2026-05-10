@@ -5,6 +5,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:web_socket_channel/status.dart' as status;
 import 'package:mobile_app/core/config/api_constants.dart';
 import 'package:mobile_app/core/services/notification_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class WebSocketService {
   static final WebSocketService _instance = WebSocketService._internal();
@@ -54,7 +55,12 @@ class WebSocketService {
       await disconnect(shouldReconnect: false);
 
       // Get WebSocket URL
-      final wsUrl = ApiConstants.getWebSocketUrl(_volunteerId!);
+      String wsUrl = ApiConstants.getWebSocketUrl(_volunteerId!);
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('access_token');
+      if (token != null && token.isNotEmpty) {
+        wsUrl += '?token=$token';
+      }
       debugPrint('🔌 Connecting to WebSocket: $wsUrl');
 
       // Create WebSocket channel

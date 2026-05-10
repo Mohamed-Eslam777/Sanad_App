@@ -3,11 +3,16 @@ from sqlmodel import Session, select, func
 from app.database import get_session, engine
 from app.models.user import User
 from app.models.help_request import HelpRequest
+from app.security import get_current_user
 
 router = APIRouter()
 
-@router.get("/volunteer/stats/{volunteer_id}")
-async def get_volunteer_stats(volunteer_id: int, session: Session = Depends(get_session)):
+@router.get("/volunteer/stats")
+async def get_volunteer_stats(
+    session: Session = Depends(get_session),
+    current_user: dict = Depends(get_current_user)
+):
+    volunteer_id = int(current_user["sub"])
     volunteer = session.get(User, volunteer_id)
     if not volunteer:
         raise HTTPException(status_code=404, detail="المتطوع غير موجود")

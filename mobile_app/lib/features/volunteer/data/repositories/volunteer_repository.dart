@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:mobile_app/core/config/api_constants.dart';
+import 'package:mobile_app/core/services/api_service.dart';
 import 'package:mobile_app/shared/models/help_request_model.dart';
 
 class VolunteerRatingData {
@@ -28,8 +29,8 @@ class VolunteerRepository {
   /// Fetches the volunteer's rating.
   Future<VolunteerResult<VolunteerRatingData>> getVolunteerRating(int userId) async {
     try {
-      final response = await http.get(
-        Uri.parse(ApiConstants.volunteerRatingsUrl(userId)),
+      final response = await ApiClient().get(
+        Uri.parse(ApiConstants.volunteerRatingsUrl),
       );
 
       if (response.statusCode == 200) {
@@ -48,9 +49,9 @@ class VolunteerRepository {
   /// Fetches both active requests and the user's accepted requests, merging them.
   Future<VolunteerResult<List<HelpRequestModel>>> getActiveAndAcceptedRequests(int userId) async {
     try {
-      var activeResponse = await http.get(Uri.parse(ApiConstants.activeRequestsUrl));
-      var myAcceptedResponse = await http.get(
-        Uri.parse(ApiConstants.myAcceptedRequestsUrl(userId)),
+      var activeResponse = await ApiClient().get(Uri.parse(ApiConstants.activeRequestsUrl));
+      var myAcceptedResponse = await ApiClient().get(
+        Uri.parse(ApiConstants.myAcceptedRequestsUrl),
       );
 
       List<HelpRequestModel> allRequests = [];
@@ -84,7 +85,7 @@ class VolunteerRepository {
   /// Fetches only active requests (used by the map).
   Future<VolunteerResult<List<HelpRequestModel>>> getActiveRequests() async {
     try {
-      final response = await http
+      final response = await ApiClient()
           .get(Uri.parse(ApiConstants.activeRequestsUrl))
           .timeout(const Duration(seconds: 10));
 
@@ -105,9 +106,8 @@ class VolunteerRepository {
     try {
       var uri = Uri.parse(ApiConstants.acceptRequestUrl(requestId));
       var request = http.MultipartRequest("POST", uri);
-      request.fields['volunteer_id'] = volunteerId.toString();
 
-      var response = await request.send();
+      var response = await ApiClient().send(request);
 
       if (response.statusCode == 200) {
         return VolunteerResult.success();

@@ -8,6 +8,7 @@ from app.database import get_session, engine
 from app.models.user import User, UserPublic
 from app.models.help_request import HelpRequest
 from app.models.rating import Rating
+from app.security import oauth2_scheme, verify_admin_jwt
 
 router = APIRouter()
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "change-this-admin-secret")
@@ -15,6 +16,9 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "change-this-admin-secret")
 def get_current_admin(x_admin_secret: Optional[str] = Header(None)):
     if not x_admin_secret or x_admin_secret != ADMIN_SECRET:
         raise HTTPException(status_code=401, detail="غير مصرح: مطلوب صلاحية المشرف")
+
+def get_current_admin_from_jwt(token: str = Depends(oauth2_scheme)):
+    return verify_admin_jwt(token)
 
 @router.get("/admin/users", response_model=List[UserPublic], dependencies=[Depends(get_current_admin)])
 def get_all_users():
@@ -131,7 +135,7 @@ async def get_user_details(user_id: int):
         }
 
 
-@router.get("/admin/users/image/{filename}", dependencies=[Depends(get_current_admin)])
+@router.get("/admin/users/image/{filename}", dependencies=[Depends(get_current_admin_from_jwt)])
 async def get_user_image(filename: str):
     if ".." in filename or "/" in filename or "\\" in filename:
         raise HTTPException(status_code=400, detail="اسم ملف غير صالح")

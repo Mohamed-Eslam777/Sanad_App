@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Form, HTTPException
+from fastapi import APIRouter, Form, HTTPException, Depends
 from sqlmodel import Session, select
 from sqlalchemy import case, desc
 from datetime import datetime
@@ -8,18 +8,20 @@ from app.models.user import User
 from app.models.help_request import HelpRequest
 from app.middleware import _BAN_MESSAGE
 from app.services.notification import notify_volunteers_new_request
+from app.security import get_current_user
 
 router = APIRouter()
 
 @router.post("/help-requests/")
 async def create_help_request(
-    individual_id: int = Form(...),
     request_type: str = Form(...),
     description: str = Form(...),
     location: str = Form(...),
     latitude: float | None = Form(None),
     longitude: float | None = Form(None),
+    current_user: dict = Depends(get_current_user)
 ):
+    individual_id = int(current_user["sub"])
     with Session(engine) as session:
         user = session.get(User, individual_id)
         if not user:
@@ -60,7 +62,7 @@ async def create_help_request(
 
 
 @router.get("/help-requests/active")
-async def get_active_requests():
+async def get_active_requests(current_user: dict = Depends(get_current_user)):
     with Session(engine) as session:
         requests = session.exec(select(HelpRequest).where(HelpRequest.status == "pending")).all()
         
@@ -87,8 +89,9 @@ async def get_active_requests():
         return result
 
 
-@router.get("/help-requests/my-requests/{user_id}")
-async def get_my_requests(user_id: int):
+@router.get("/help-requests/my-requests")
+async def get_my_requests(current_user: dict = Depends(get_current_user)):
+    user_id = int(current_user["sub"])
     with Session(engine) as session:
         requests = session.exec(
             select(HelpRequest)
@@ -127,8 +130,9 @@ async def get_my_requests(user_id: int):
         return result
 
 
-@router.get("/help-requests/my-accepted/{volunteer_id}")
-async def get_my_accepted_requests(volunteer_id: int):
+@router.get("/help-requests/my-accepted")
+async def get_my_accepted_requests(current_user: dict = Depends(get_current_user)):
+    volunteer_id = int(current_user["sub"])
     with Session(engine) as session:
         requests = session.exec(
             select(HelpRequest).where(
@@ -161,8 +165,9 @@ async def get_my_accepted_requests(volunteer_id: int):
 @router.patch("/help-requests/{request_id}/cancel")
 async def cancel_help_request(
     request_id: int,
-    individual_id: int = Form(...)
+    current_user: dict = Depends(get_current_user)
 ):
+    individual_id = int(current_user["sub"])
     with Session(engine) as session:
         request = session.get(HelpRequest, request_id)
         if not request:
@@ -190,8 +195,9 @@ async def cancel_help_request(
 @router.post("/help-requests/{request_id}/accept")
 async def volunteer_accept_request(
     request_id: int,
-    volunteer_id: int = Form(...)
+    current_user: dict = Depends(get_current_user)
 ):
+    volunteer_id = int(current_user["sub"])
     with Session(engine) as session:
         volunteer = session.get(User, volunteer_id)
         if not volunteer:
@@ -219,12 +225,15 @@ async def volunteer_accept_request(
 @router.post("/help-requests/{request_id}/individual-response")
 async def individual_respond_to_volunteer(
     request_id: int,
-    action: str = Form(...)  # "accept" or "reject"
+    action: str = Form(...),  # "accept" or "reject"
+    current_user: dict = Depends(get_current_user)
 ):
     with Session(engine) as session:
         request = session.get(HelpRequest, request_id)
         if not request:
             raise HTTPException(status_code=404, detail="الطلب غير موجود")
+        if request.individual_id != int(current_user["sub"]):
+            raise HTTPException(status_code=403, detail="غير مصرح")
         
         if action == "accept":
             request.status = "confirmed"
@@ -241,11 +250,16 @@ async def individual_respond_to_volunteer(
 
 
 @router.post("/help-requests/{request_id}/complete")
-async def complete_request(request_id: int):
+async def complete_request(
+    request_id: int,
+    current_user: dict = Depends(get_current_user)
+):
     with Session(engine) as session:
         request = session.get(HelpRequest, request_id)
         if not request:
             raise HTTPException(status_code=404, detail="الطلب غير موجود")
+        if request.individual_id != int(current_user["sub"]) and request.volunteer_id != int(current_user["sub"]):
+            raise HTTPException(status_code=403, detail="غير مصرح")
         
         request.status = "completed"
         request.updated_at = datetime.now().isoformat()

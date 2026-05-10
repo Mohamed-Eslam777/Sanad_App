@@ -8,6 +8,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mobile_app/core/config/api_constants.dart';
 import 'package:mobile_app/core/providers/locale_provider.dart';
 import 'package:mobile_app/core/providers/theme_provider.dart';
+import 'package:mobile_app/core/di/locator.dart';
+import 'package:mobile_app/core/navigation/app_router.dart';
+import 'package:mobile_app/features/auth/data/repositories/auth_repository.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mobile_app/features/auth/ui/screens/login_screen.dart';
 import 'package:mobile_app/features/profile/logic/cubit/profile_settings_cubit.dart';
 import 'package:mobile_app/features/profile/logic/cubit/profile_settings_state.dart';
@@ -120,6 +124,12 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
 
     if (!confirm || !mounted) return;
     context.read<ProfileSettingsCubit>().deleteAccount(userId: widget.user.id);
+  }
+
+  Future<void> _onLogout() async {
+    await locator<AuthRepository>().logout();
+    if (!mounted) return;
+    context.go(AppRouter.login);
   }
 
   // ── Helper widgets ──────────────────────────────────────────────────
@@ -512,6 +522,29 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                     onPressed: isLoading ? null : _onDeleteAccount,
                     child: Text(
                       l10n.deleteAccountButton,
+                      style: GoogleFonts.cairo(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 15),
+
+                // ── Logout Button ────────────────────────────────────
+                SizedBox(
+                  width: double.infinity,
+                  height: 55,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: cs.primary,
+                      side: BorderSide(color: cs.primary, width: 2),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15)),
+                    ),
+                    onPressed: isLoading ? null : _onLogout,
+                    child: Text(
+                      l10n.logout,
                       style: GoogleFonts.cairo(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,

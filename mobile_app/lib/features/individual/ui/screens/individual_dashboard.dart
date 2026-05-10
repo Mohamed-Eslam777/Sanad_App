@@ -126,8 +126,6 @@ class _IndividualDashboardState extends State<IndividualDashboard> with Accessib
         }
       },
       builder: (context, state) {
-        final isLoading = state.status == IndividualDashboardStatus.loading;
-        final myRequests = state.requests;
 
         return Scaffold(
           appBar: AppBar(
@@ -147,42 +145,57 @@ class _IndividualDashboardState extends State<IndividualDashboard> with Accessib
             icon: const Icon(Icons.add, color: Colors.white),
             label: Text(l10n.requestHelpButton, style: GoogleFonts.cairo(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
-          body: isLoading && myRequests.isEmpty
-              ? const Center(child: CircularProgressIndicator())
-              : myRequests.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.inbox_outlined, size: 80, color: cs.onSurface.withValues(alpha: 0.3)),
-                          const SizedBox(height: 20),
-                          Text(l10n.noRequestsYet, style: GoogleFonts.cairo(fontSize: 18, color: cs.onSurface.withValues(alpha: 0.5))),
-                          const SizedBox(height: 12),
-                          Text(l10n.clickToCreate, style: GoogleFonts.cairo(fontSize: 14, color: cs.onSurface.withValues(alpha: 0.4))),
-                        ],
-                      ),
-                    )
-                  : RefreshIndicator(
-                      onRefresh: () async {
-                        await context.read<IndividualDashboardCubit>().fetchDashboardData();
-                      },
-                      child: ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: myRequests.length,
-                        itemBuilder: (context, index) {
-                          final request = myRequests[index];
-                          return IndividualRequestCard(
-                            request: request,
-                            currentUser: widget.user,
-                            onCancel: (requestId, status) => _handleCancelRequest(context, requestId, status),
-                            onRespondToVolunteer: (requestId, action) {
-                              context.read<IndividualDashboardCubit>().respondToVolunteer(requestId, action);
-                            },
-                            onComplete: (requestId, volunteerId, volunteerName) => _handleCompleteRequest(context, requestId, volunteerId, volunteerName),
-                          );
-                        },
-                      ),
-                    ),
+          body: switch (state) {
+            IndividualDashboardLoading _ => const Center(child: CircularProgressIndicator()),
+            IndividualDashboardEmpty _ => Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.inbox_outlined, size: 80, color: cs.onSurface.withValues(alpha: 0.3)),
+                  const SizedBox(height: 20),
+                  Text(l10n.noRequestsYet, style: GoogleFonts.cairo(fontSize: 18, color: cs.onSurface.withValues(alpha: 0.5))),
+                  const SizedBox(height: 12),
+                  Text(l10n.clickToCreate, style: GoogleFonts.cairo(fontSize: 14, color: cs.onSurface.withValues(alpha: 0.4))),
+                ],
+              ),
+            ),
+            IndividualDashboardLoaded s => RefreshIndicator(
+              onRefresh: () async {
+                await context.read<IndividualDashboardCubit>().fetchDashboardData();
+              },
+              child: ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: s.requests.length,
+                itemBuilder: (context, index) {
+                  final request = s.requests[index];
+                  return IndividualRequestCard(
+                    request: request,
+                    currentUser: widget.user,
+                    onCancel: (requestId, status) => _handleCancelRequest(context, requestId, status),
+                    onRespondToVolunteer: (requestId, action) {
+                      context.read<IndividualDashboardCubit>().respondToVolunteer(requestId, action);
+                    },
+                    onComplete: (requestId, volunteerId, volunteerName) => _handleCompleteRequest(context, requestId, volunteerId, volunteerName),
+                  );
+                },
+              ),
+            ),
+            IndividualDashboardError _ => Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error_outline, size: 80, color: Colors.red),
+                  const SizedBox(height: 20),
+                  Text("حدث خطأ في تحميل الطلبات", style: GoogleFonts.cairo(fontSize: 18)),
+                  const SizedBox(height: 10),
+                  ElevatedButton(
+                    onPressed: () => context.read<IndividualDashboardCubit>().fetchDashboardData(),
+                    child: Text("إعادة المحاولة", style: GoogleFonts.cairo()),
+                  ),
+                ],
+              ),
+            ),
+          },
         );
       },
     );

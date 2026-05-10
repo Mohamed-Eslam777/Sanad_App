@@ -3,6 +3,40 @@ import 'package:mobile_app/l10n/generated/app_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:mobile_app/features/common/screens/banned_screen.dart';
+import 'package:mobile_app/core/di/locator.dart';
+import 'package:mobile_app/features/auth/data/repositories/auth_repository.dart';
+import 'package:mobile_app/core/navigation/app_router.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// A custom HTTP client that automatically injects the JWT Bearer token into every request.
+class ApiClient extends http.BaseClient {
+  final http.Client _inner;
+
+  ApiClient({http.Client? client}) : _inner = client ?? http.Client();
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('access_token');
+    
+    if (token != null && token.isNotEmpty) {
+      request.headers['Authorization'] = 'Bearer $token';
+    }
+    
+    final response = await _inner.send(request);
+    
+    // Globally handle 401 token expiration
+    if (response.statusCode == 401) {
+      // Trigger logout to clear expired token
+      await locator<AuthRepository>().logout();
+      // Redirect to login using the global navigator key
+      AppRouter.rootNavigatorKey.currentContext?.go(AppRouter.login);
+    }
+    
+    return response;
+  }
+}
 
 /// Wraps every API response and handles the global ban (403) case.
 /// Call [ApiService.handleBanCheck] after any http call to auto-redirect

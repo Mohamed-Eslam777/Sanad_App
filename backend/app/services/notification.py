@@ -8,9 +8,10 @@ class ConnectionManager:
     def __init__(self):
         self.active_connections: Dict[int, Set[WebSocket]] = {}
     
-    async def connect(self, websocket: WebSocket, volunteer_id: int):
+    async def connect(self, websocket: WebSocket, volunteer_id: int, skip_accept: bool = False):
         """Accept and store a new WebSocket connection"""
-        await websocket.accept()
+        if not skip_accept:
+            await websocket.accept()
         if volunteer_id not in self.active_connections:
             self.active_connections[volunteer_id] = set()
         self.active_connections[volunteer_id].add(websocket)

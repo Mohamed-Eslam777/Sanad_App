@@ -1,6 +1,8 @@
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
+from jose import jwt, JWTError
+from app.security import SECRET_KEY, ALGORITHM
+
 from contextlib import asynccontextmanager
 import os
 from dotenv import load_dotenv
@@ -32,13 +34,24 @@ app.add_middleware(
 
 app.middleware("http")(ban_check_middleware)
 
-app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+
 
 app.include_router(api_router)
 
 @app.websocket("/ws/notifications/{volunteer_id}")
-async def websocket_notifications(websocket: WebSocket, volunteer_id: int):
-    await manager.connect(websocket, volunteer_id)
+async def websocket_notifications(websocket: WebSocket, volunteer_id: int, token: str):
+    await websocket.accept()
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = payload.get("sub")
+        if user_id is None or int(user_id) != volunteer_id:
+            await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+            return
+    except JWTError:
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        return
+
+    await manager.connect(websocket, volunteer_id, skip_accept=True)
     try:
         while True:
             # Keep connection alive and listen for incoming messages (ping/pong)

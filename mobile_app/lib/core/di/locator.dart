@@ -14,6 +14,10 @@ import 'package:mobile_app/features/individual/data/repositories/individual_repo
 import 'package:mobile_app/features/profile/data/repositories/profile_repository.dart';
 import 'package:mobile_app/features/profile/logic/cubit/profile_settings_cubit.dart';
 import 'package:mobile_app/features/volunteer/data/repositories/volunteer_repository.dart';
+import 'package:mobile_app/core/services/location_service.dart';
+import 'package:mobile_app/core/services/notification_service.dart';
+import 'package:mobile_app/core/services/tts_service.dart';
+import 'package:mobile_app/core/services/websocket_service.dart';
 
 /// Global service locator instance.
 final GetIt locator = GetIt.instance;
@@ -30,8 +34,10 @@ void setupLocator() {
   );
 
   // ── Services ────────────────────────────────────────────────────────────
-  // TODO: Register LocationService, WebSocketService, NotificationService,
-  //       TtsService, etc. as features are migrated.
+  locator.registerLazySingleton<LocationService>(() => LocationService());
+  locator.registerLazySingleton<NotificationService>(() => NotificationService());
+  locator.registerLazySingleton<TtsService>(() => TtsService());
+  locator.registerLazySingleton<WebSocketService>(() => WebSocketService());
 
   // ── Repositories ────────────────────────────────────────────────────────
   locator.registerLazySingleton<AccessibilityRepository>(

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import 'package:mobile_app/core/config/api_constants.dart';
 import 'package:mobile_app/core/config/app_config.dart';
+import 'package:mobile_app/core/services/api_service.dart';
 import 'package:mobile_app/core/utils/file_utils.dart';
 import 'package:mobile_app/features/chat/data/models/chat_message.dart';
 
@@ -34,8 +35,8 @@ class ChatRepository {
     required int userId,
   }) async {
     try {
-      final response = await http.get(
-        Uri.parse(ApiConstants.chatHistoryUrl(requestId, userId)),
+      final response = await ApiClient().get(
+        Uri.parse(ApiConstants.chatHistoryUrl(requestId)),
       );
 
       if (response.statusCode == 200) {
@@ -65,8 +66,7 @@ class ChatRepository {
         'POST',
         Uri.parse(ApiConstants.uploadAudioUrl),
       )
-        ..headers['X-Admin-Secret'] = AppConfig.adminSecret
-        ..fields['sender_id'] = senderId.toString();
+        ..headers['X-Admin-Secret'] = AppConfig.adminSecret;
 
       if (kIsWeb) {
         final blobRes = await http.get(Uri.parse(audioFilePath));
@@ -84,7 +84,7 @@ class ChatRepository {
       }
 
       debugPrint('🎙️ Starting Audio Upload Request...');
-      final uploadRes = await uploadReq.send();
+      final uploadRes = await ApiClient().send(uploadReq);
       final uploadBody = await uploadRes.stream.bytesToString();
       debugPrint('🎙️ Upload Response Code: ${uploadRes.statusCode}');
       debugPrint('🎙️ Upload Response Body: $uploadBody');
@@ -150,7 +150,6 @@ class ChatRepository {
       )
         ..headers['X-Admin-Secret'] = AppConfig.adminSecret
         ..fields['request_id'] = requestId.toString()
-        ..fields['sender_id'] = senderId.toString()
         ..fields['receiver_id'] = receiverId.toString()
         ..fields['message'] = text;
 
@@ -158,7 +157,7 @@ class ChatRepository {
         msgReq.fields['audio_url'] = audioUrl;
       }
 
-      final msgRes = await msgReq.send();
+      final msgRes = await ApiClient().send(msgReq);
       final msgBody = await msgRes.stream.bytesToString();
 
       if (msgRes.statusCode != 200) {

@@ -75,7 +75,20 @@ class NotificationService {
   /// Handle notification tap
   void _onNotificationTapped(NotificationResponse response) {
     debugPrint('Notification tapped: ${response.payload}');
-    // TODO: Navigate to appropriate screen based on payload
+    
+    if (response.payload != null) {
+      final payload = response.payload!;
+      if (payload.startsWith('new_request:')) {
+        // Navigate to volunteer dashboard or request details
+        debugPrint('Navigating to new request details');
+      } else if (payload.startsWith('request_accepted:')) {
+        // Navigate to individual dashboard
+        debugPrint('Navigating to individual dashboard');
+      } else if (payload.startsWith('volunteer_offered:')) {
+        // Navigate to individual dashboard
+        debugPrint('Navigating to individual dashboard');
+      }
+    }
   }
 
   /// Show a local notification

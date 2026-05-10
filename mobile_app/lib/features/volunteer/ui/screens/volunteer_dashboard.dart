@@ -91,10 +91,11 @@ class _VolunteerDashboardState extends State<VolunteerDashboard> with Accessibil
         }
       },
       builder: (context, state) {
-        final isLoading = state.status == VolunteerDashboardStatus.loading;
-        final requests = state.requests;
-        final averageRating = state.averageRating;
-        // The cubit handles connection internally via WebSocketService, but there is no specific connected state in VolunteerDashboardState. We can assume connected if not error.
+        final double? averageRating = switch (state) {
+          VolunteerDashboardLoaded s => s.averageRating,
+          VolunteerDashboardEmpty s => s.averageRating,
+          _ => null,
+        };
 
         return Scaffold(
           appBar: AppBar(
@@ -160,52 +161,70 @@ class _VolunteerDashboardState extends State<VolunteerDashboard> with Accessibil
               
               // Existing requests list
               Expanded(
-                child: isLoading && requests.isEmpty
-                    ? const Center(child: CircularProgressIndicator())
-                    : requests.isEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.inbox_outlined, size: 80, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)),
-                                const SizedBox(height: 20),
-                                Text(
-                                  "لا توجد طلبات مساعدة حالياً",
-                                  style: GoogleFonts.cairo(fontSize: 18, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5)),
-                                ),
-                              ],
-                            ),
-                          )
-                        : RefreshIndicator(
-                            onRefresh: () async {
-                              await context.read<VolunteerDashboardCubit>().fetchDashboardData();
-                            },
-                            child: ListView.builder(
-                              padding: const EdgeInsets.all(16),
-                              itemCount: requests.length,
-                              itemBuilder: (context, index) {
-                                final request = requests[index];
-                                double? distanceKm;
-                                String? eta;
-                                if (_myPosition != null && request.hasCoordinates) {
-                                  distanceKm = LocationService.calculateDistance(
-                                    _myPosition!.latitude, _myPosition!.longitude,
-                                    request.latitude!, request.longitude!,
-                                  );
-                                  eta = LocationService.estimateETA(distanceKm);
-                                }
-                                return HelpRequestCard(
-                                  request: request,
-                                  currentUser: widget.user,
-                                  distanceKm: distanceKm,
-                                  eta: eta,
-                                  onAccept: (reqId) {
-                                    context.read<VolunteerDashboardCubit>().acceptRequest(reqId);
-                                  },
-                                );
-                              },
-                            ),
-                          ),
+                child: switch (state) {
+                  VolunteerDashboardLoading _ => const Center(child: CircularProgressIndicator()),
+                  VolunteerDashboardEmpty _ => Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.inbox_outlined, size: 80, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)),
+                        const SizedBox(height: 20),
+                        Text(
+                          "لا توجد طلبات مساعدة حالياً",
+                          style: GoogleFonts.cairo(fontSize: 18, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  VolunteerDashboardLoaded s => RefreshIndicator(
+                    onRefresh: () async {
+                      await context.read<VolunteerDashboardCubit>().fetchDashboardData();
+                    },
+                    child: ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: s.requests.length,
+                      itemBuilder: (context, index) {
+                        final request = s.requests[index];
+                        double? distanceKm;
+                        String? eta;
+                        if (_myPosition != null && request.hasCoordinates) {
+                          distanceKm = LocationService.calculateDistance(
+                            _myPosition!.latitude, _myPosition!.longitude,
+                            request.latitude!, request.longitude!,
+                          );
+                          eta = LocationService.estimateETA(distanceKm);
+                        }
+                        return HelpRequestCard(
+                          request: request,
+                          currentUser: widget.user,
+                          distanceKm: distanceKm,
+                          eta: eta,
+                          onAccept: (reqId) {
+                            context.read<VolunteerDashboardCubit>().acceptRequest(reqId);
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                  VolunteerDashboardError _ => Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.error_outline, size: 80, color: Colors.red),
+                        const SizedBox(height: 20),
+                        Text(
+                          "حدث خطأ في تحميل الطلبات",
+                          style: GoogleFonts.cairo(fontSize: 18),
+                        ),
+                        const SizedBox(height: 10),
+                        ElevatedButton(
+                          onPressed: () => context.read<VolunteerDashboardCubit>().fetchDashboardData(),
+                          child: Text("إعادة المحاولة", style: GoogleFonts.cairo()),
+                        ),
+                      ],
+                    ),
+                  ),
+                },
               ),
             ],
           ),

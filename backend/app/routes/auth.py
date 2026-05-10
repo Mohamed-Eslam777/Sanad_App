@@ -8,10 +8,47 @@ from datetime import datetime, timedelta
 from app.database import get_session, engine
 from app.models.user import User
 from app.models.password_reset import PasswordReset
-from app.security import hash_password, verify_password
+from app.security import hash_password, verify_password, create_access_token
 from app.validators import validate_phone_or_raise
 
 router = APIRouter()
+
+MAX_UPLOAD_SIZE = 5 * 1024 * 1024  # 5MB
+ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"]
+ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+
+async def validate_and_save_image(file: UploadFile, prefix: str) -> str:
+    if file.content_type not in ALLOWED_IMAGE_TYPES:
+        raise HTTPException(status_code=415, detail=f"نوع الملف غير مدعوم لـ {prefix}. يجب أن يكون صورة.")
+    
+    ext = os.path.splitext(file.filename)[1].lower() if file.filename else ".jpg"
+    if ext not in ALLOWED_IMAGE_EXTENSIONS:
+        raise HTTPException(status_code=415, detail=f"امتداد الملف غير مسموح به لـ {prefix}.")
+        
+    unique_id = str(uuid.uuid4())
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    filename = f"{prefix}_{timestamp}_{unique_id}{ext}"
+    filepath = os.path.join("uploads", filename)
+    
+    size = 0
+    try:
+        with open(filepath, "wb") as f:
+            while chunk := await file.read(1024 * 1024):
+                size += len(chunk)
+                if size > MAX_UPLOAD_SIZE:
+                    pass # We will remove the file in the finally/except block, or right here
+                    f.close()
+                    os.remove(filepath)
+                    raise HTTPException(status_code=413, detail=f"حجم ملف {prefix} يتجاوز 5 ميجابايت")
+                f.write(chunk)
+    except HTTPException:
+        raise
+    except Exception as e:
+        if os.path.exists(filepath):
+            os.remove(filepath)
+        raise HTTPException(status_code=500, detail=f"فشل حفظ الملفات: {str(e)}")
+        
+    return filepath
 
 @router.post("/register/")
 async def register(
@@ -29,25 +66,14 @@ async def register(
     
     os.makedirs("uploads", exist_ok=True)
     
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    unique_id = str(uuid.uuid4())[:8]
-    
-    id_card_ext = os.path.splitext(id_card.filename)[1] if id_card.filename else ".jpg"
-    selfie_ext = os.path.splitext(selfie.filename)[1] if selfie.filename else ".jpg"
-    
-    id_card_filename = f"id_card_{timestamp}_{unique_id}{id_card_ext}"
-    selfie_filename = f"selfie_{timestamp}_{unique_id}{selfie_ext}"
-    
-    id_path = f"uploads/{id_card_filename}"
-    selfie_p = f"uploads/{selfie_filename}"
+    id_path = await validate_and_save_image(id_card, "id_card")
     
     try:
-        with open(id_path, "wb") as f:
-            f.write(await id_card.read())
-        with open(selfie_p, "wb") as f:
-            f.write(await selfie.read())
+        selfie_p = await validate_and_save_image(selfie, "selfie")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"فشل حفظ الملفات: {str(e)}")
+        if os.path.exists(id_path):
+            os.remove(id_path)
+        raise e
     
     hashed_password = hash_password(password)
 
@@ -92,7 +118,9 @@ async def login(email: str = Form(...), password: str = Form(...)):
             "role": user.role,
             "phone": user.phone,
             "selfie_path": user.selfie_path,
-            "is_active": user.is_active
+            "is_active": user.is_active,
+            "access_token": create_access_token(data={"sub": str(user.id), "role": user.role}),
+            "token_type": "bearer"
         }
 
 @router.post("/auth/forgot-password")

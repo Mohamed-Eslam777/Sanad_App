@@ -10,6 +10,11 @@ import 'package:mobile_app/features/auth/logic/cubit/register_cubit.dart';
 import 'package:mobile_app/features/auth/ui/screens/home_screen.dart';
 import 'package:mobile_app/features/auth/ui/screens/login_screen.dart';
 import 'package:mobile_app/features/auth/ui/screens/register_screen.dart';
+import 'package:mobile_app/features/individual/ui/screens/individual_dashboard.dart';
+import 'package:mobile_app/features/individual/logic/cubit/individual_dashboard_cubit.dart';
+import 'package:mobile_app/features/individual/data/repositories/individual_repository.dart';
+import 'package:mobile_app/core/services/websocket_service.dart';
+import 'package:mobile_app/shared/models/user_model.dart';
 
 /// Centralised route configuration.
 ///
@@ -18,6 +23,9 @@ import 'package:mobile_app/features/auth/ui/screens/register_screen.dart';
 /// For now, the existing screens are used directly — no breaking changes.
 class AppRouter {
   AppRouter._();
+
+  static final GlobalKey<NavigatorState> rootNavigatorKey =
+      GlobalKey<NavigatorState>();
 
   // ── Route names ─────────────────────────────────────────────────────────
 
@@ -29,6 +37,7 @@ class AppRouter {
   // ── Router instance ─────────────────────────────────────────────────────
 
   static final GoRouter router = GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: home,
     debugLogDiagnostics: true,
     routes: <RouteBase>[
@@ -67,15 +76,21 @@ class AppRouter {
       ),
 
       // ──────────────────────────────────────────────────────────────────
-      // TODO (Phase 3): Add feature routes as screens are migrated:
-      //
-      // GoRoute(
-      //   path: '/individual/:userId',
-      //   name: 'individualDashboard',
-      //   builder: (_, state) => IndividualDashboard(
-      //     user: /* resolve from state.extra or a Cubit */,
-      //   ),
-      // ),
+      GoRoute(
+        path: '/individual/:userId',
+        name: 'individualDashboard',
+        builder: (BuildContext context, GoRouterState state) {
+          final user = state.extra as UserModel;
+          return BlocProvider(
+            create: (_) => IndividualDashboardCubit(
+              repository: locator<IndividualRepository>(),
+              wsService: locator<WebSocketService>(),
+              currentUser: user,
+            )..fetchDashboardData(),
+            child: IndividualDashboard(user: user),
+          );
+        },
+      ),
       // ──────────────────────────────────────────────────────────────────
     ],
 

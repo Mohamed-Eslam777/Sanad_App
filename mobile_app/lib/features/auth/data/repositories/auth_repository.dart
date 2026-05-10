@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mobile_app/core/config/api_constants.dart';
 
@@ -55,6 +56,12 @@ class AuthRepository {
         if (data['status'] == 'banned') {
           return AuthResult.banned();
         }
+        
+        final prefs = await SharedPreferences.getInstance();
+        if (data['access_token'] != null) {
+          await prefs.setString('access_token', data['access_token']);
+        }
+        
         return AuthResult.success(data);
       }
 
@@ -210,5 +217,13 @@ class AuthRepository {
     } catch (_) {
       return AuthResult.failure('connection_error');
     }
+  }
+
+  // ── Logout ────────────────────────────────────────────────────────────
+  
+  /// Clears the stored access token and any other session data.
+  Future<void> logout() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('access_token');
   }
 }

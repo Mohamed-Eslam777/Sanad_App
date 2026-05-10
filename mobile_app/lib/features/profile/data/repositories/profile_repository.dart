@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
 import 'package:mobile_app/core/config/api_constants.dart';
+import 'package:mobile_app/core/services/api_service.dart';
 
 /// Result wrapper for profile operations.
 ///
@@ -48,7 +49,7 @@ class ProfileRepository {
     XFile? selfieFile,
   }) async {
     try {
-      final uri = Uri.parse(ApiConstants.updateUserProfileUrl(userId));
+      final uri = Uri.parse(ApiConstants.updateUserProfileUrl);
 
       http.Response response;
 
@@ -76,7 +77,7 @@ class ProfileRepository {
           );
         }
 
-        final streamed = await request.send();
+        final streamed = await ApiClient().send(request);
         response = await http.Response.fromStream(streamed);
       } else {
         final body = <String, dynamic>{};
@@ -86,7 +87,7 @@ class ProfileRepository {
         if (newPassword != null && newPassword.isNotEmpty) {
           body['password'] = newPassword;
         }
-        response = await http.put(
+        response = await ApiClient().put(
           uri,
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(body),
@@ -111,10 +112,8 @@ class ProfileRepository {
   /// Permanently deletes the account for [userId].
   Future<ProfileResult<void>> deleteAccount({required int userId}) async {
     try {
-      final uri = Uri.parse(
-        '${ApiConstants.deleteUserUrl(userId)}?requester_id=$userId',
-      );
-      final response = await http.delete(uri);
+      final uri = Uri.parse(ApiConstants.deleteUserUrl(userId));
+      final response = await ApiClient().delete(uri);
 
       if (response.statusCode == 200) {
         return ProfileResult.success();
@@ -135,7 +134,7 @@ class ProfileRepository {
     required int userId,
   }) async {
     try {
-      final response = await http.get(
+      final response = await ApiClient().get(
         Uri.parse(ApiConstants.publicProfileUrl(userId)),
       );
 
@@ -168,7 +167,7 @@ class ProfileRepository {
   /// Deletes a review by [reviewId]. Requires admin headers.
   Future<ProfileResult<void>> deleteReview({required int reviewId}) async {
     try {
-      final response = await http.delete(
+      final response = await ApiClient().delete(
         Uri.parse(ApiConstants.deleteReviewUrl(reviewId)),
         headers: ApiConstants.adminHeaders,
       );

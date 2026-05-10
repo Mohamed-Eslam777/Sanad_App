@@ -12,6 +12,9 @@ import 'package:mobile_app/features/auth/logic/cubit/login_state.dart';
 import 'package:mobile_app/features/auth/ui/screens/forgot_password_phone_screen.dart';
 import 'package:mobile_app/features/auth/ui/screens/register_screen.dart';
 import 'package:mobile_app/features/common/screens/banned_screen.dart';
+import 'package:mobile_app/features/admin/ui/screens/admin_dashboard_screen.dart';
+import 'package:mobile_app/features/admin/logic/cubit/admin_dashboard_cubit.dart';
+import 'package:mobile_app/features/admin/data/repositories/admin_repository.dart';
 import 'package:mobile_app/features/individual/ui/screens/individual_dashboard.dart';
 import 'package:mobile_app/features/individual/logic/cubit/individual_dashboard_cubit.dart';
 import 'package:mobile_app/features/individual/data/repositories/individual_repository.dart';
@@ -119,7 +122,19 @@ class _LoginScreenState extends State<LoginScreen> {
                 style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
               ),
             ));
-            if (user.role == 'volunteer') {
+            if (user.role == 'admin') {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => BlocProvider(
+                    create: (_) => AdminDashboardCubit(
+                      repository: locator<AdminRepository>(),
+                    ),
+                    child: const AdminDashboardScreen(),
+                  ),
+                ),
+              );
+            } else if (user.role == 'volunteer') {
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(

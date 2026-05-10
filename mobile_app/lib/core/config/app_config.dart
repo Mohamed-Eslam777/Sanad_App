@@ -19,7 +19,6 @@ class AppConfig {
   static String get googleMapsApiKey =>
       dotenv.env['GOOGLE_MAPS_API_KEY'] ?? '';
 
-  static String get adminPassword => dotenv.env['ADMIN_PASSWORD'] ?? '';
   static String get adminSecret   => dotenv.env['ADMIN_SECRET'] ?? '';
 
   // ── App metadata ─────────────────────────────────────────────────────────

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:mobile_app/core/config/api_constants.dart';
+import 'package:mobile_app/core/services/api_service.dart';
 import 'package:mobile_app/shared/models/help_request_model.dart';
 
 class IndividualResult<T> {
@@ -15,12 +16,12 @@ class IndividualResult<T> {
 class IndividualRepository {
   final http.Client _client;
 
-  IndividualRepository({http.Client? client}) : _client = client ?? http.Client();
+  IndividualRepository({http.Client? client}) : _client = client ?? ApiClient();
 
   /// Fetches the current individual's help requests.
   Future<IndividualResult<List<HelpRequestModel>>> fetchMyRequests(int individualId) async {
     try {
-      final uri = Uri.parse(ApiConstants.myRequestsUrl(individualId));
+      final uri = Uri.parse(ApiConstants.myRequestsUrl);
       final response = await _client.get(uri);
 
       if (response.statusCode == 200) {
@@ -48,7 +49,6 @@ class IndividualRepository {
       final uri = Uri.parse(ApiConstants.createHelpRequestUrl);
       var request = http.MultipartRequest("POST", uri);
       
-      request.fields['individual_id'] = individualId.toString();
       request.fields['request_type'] = requestType;
       request.fields['description'] = description;
       request.fields['location'] = location;
@@ -58,7 +58,7 @@ class IndividualRepository {
         request.fields['longitude'] = longitude.toString();
       }
 
-      var response = await request.send();
+      var response = await _client.send(request);
 
       if (response.statusCode == 200) {
         return IndividualResult.success(null);
@@ -75,9 +75,8 @@ class IndividualRepository {
     try {
       final uri = Uri.parse(ApiConstants.cancelRequestUrl(requestId));
       var request = http.MultipartRequest("PATCH", uri);
-      request.fields['individual_id'] = individualId.toString();
 
-      var response = await request.send();
+      var response = await _client.send(request);
 
       if (response.statusCode == 200) {
         return IndividualResult.success(null);
@@ -96,7 +95,7 @@ class IndividualRepository {
       var request = http.MultipartRequest("POST", uri);
       request.fields['action'] = action;
 
-      var response = await request.send();
+      var response = await _client.send(request);
 
       if (response.statusCode == 200) {
         return IndividualResult.success(null);

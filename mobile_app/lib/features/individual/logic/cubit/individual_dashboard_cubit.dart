@@ -3,6 +3,7 @@ import 'package:mobile_app/core/services/websocket_service.dart';
 import 'package:mobile_app/features/individual/data/repositories/individual_repository.dart';
 import 'package:mobile_app/features/individual/logic/cubit/individual_dashboard_state.dart';
 import 'package:mobile_app/shared/models/user_model.dart';
+import 'package:mobile_app/shared/models/help_request_model.dart';
 
 class IndividualDashboardCubit extends Cubit<IndividualDashboardState> {
   final IndividualRepository _repository;
@@ -16,7 +17,7 @@ class IndividualDashboardCubit extends Cubit<IndividualDashboardState> {
   })  : _repository = repository,
         _wsService = wsService,
         _currentUser = currentUser,
-        super(const IndividualDashboardState()) {
+        super(const IndividualDashboardLoading()) {
     _initWebSocket();
     fetchDashboardData();
   }
@@ -24,7 +25,11 @@ class IndividualDashboardCubit extends Cubit<IndividualDashboardState> {
   void _initWebSocket() {
     _wsService.onConnected = () {
       if (!isClosed) {
-        emit(state.copyWith(successMessage: 'تم تفعيل الإشعارات المباشرة', clearError: true));
+        if (state is IndividualDashboardLoaded) {
+          emit((state as IndividualDashboardLoaded).copyWith(successMessage: 'تم تفعيل الإشعارات المباشرة', clearError: true));
+        } else if (state is IndividualDashboardEmpty) {
+          emit((state as IndividualDashboardEmpty).copyWith(successMessage: 'تم تفعيل الإشعارات المباشرة', clearError: true));
+        }
       }
     };
 
@@ -37,25 +42,23 @@ class IndividualDashboardCubit extends Cubit<IndividualDashboardState> {
       }
     };
 
-    // Ensure connection is established for the current user
     _wsService.connect(_currentUser.id);
   }
 
   Future<void> fetchDashboardData() async {
-    emit(state.copyWith(status: IndividualDashboardStatus.loading));
+    emit(const IndividualDashboardLoading());
 
     final result = await _repository.fetchMyRequests(_currentUser.id);
 
     if (result.isSuccess) {
-      emit(state.copyWith(
-        status: IndividualDashboardStatus.loaded,
-        requests: result.data!,
-      ));
+      final reqs = result.data ?? <HelpRequestModel>[];
+      if (reqs.isEmpty) {
+        emit(const IndividualDashboardEmpty());
+      } else {
+        emit(IndividualDashboardLoaded(requests: reqs));
+      }
     } else {
-      emit(state.copyWith(
-        status: IndividualDashboardStatus.error,
-        errorMessage: result.error,
-      ));
+      emit(IndividualDashboardError(errorMessage: result.error ?? 'Error fetching data'));
     }
   }
 
@@ -66,7 +69,7 @@ class IndividualDashboardCubit extends Cubit<IndividualDashboardState> {
     double? latitude,
     double? longitude,
   }) async {
-    emit(state.copyWith(status: IndividualDashboardStatus.loading));
+    emit(const IndividualDashboardLoading());
 
     final result = await _repository.createHelpRequest(
       individualId: _currentUser.id,
@@ -78,77 +81,74 @@ class IndividualDashboardCubit extends Cubit<IndividualDashboardState> {
     );
 
     if (result.isSuccess) {
-      emit(state.copyWith(
-        successMessage: 'تم إنشاء طلب المساعدة بنجاح',
-      ));
-      fetchDashboardData(); // Refresh list
+      await fetchDashboardData();
+      if (state is IndividualDashboardLoaded) {
+        emit((state as IndividualDashboardLoaded).copyWith(successMessage: 'تم إنشاء طلب المساعدة بنجاح'));
+      } else if (state is IndividualDashboardEmpty) {
+        emit((state as IndividualDashboardEmpty).copyWith(successMessage: 'تم إنشاء طلب المساعدة بنجاح'));
+      }
     } else {
-      emit(state.copyWith(
-        status: IndividualDashboardStatus.loaded, // revert to loaded
-        errorMessage: result.error,
-      ));
+      emit(IndividualDashboardError(errorMessage: result.error ?? 'Error creating request'));
+      await fetchDashboardData();
     }
   }
 
   Future<void> cancelRequest(int requestId) async {
-    emit(state.copyWith(status: IndividualDashboardStatus.loading));
+    emit(const IndividualDashboardLoading());
 
     final result = await _repository.cancelRequest(requestId, _currentUser.id);
 
     if (result.isSuccess) {
-      emit(state.copyWith(
-        successMessage: 'تم إلغاء الطلب بنجاح',
-      ));
-      fetchDashboardData();
+      await fetchDashboardData();
+      if (state is IndividualDashboardLoaded) {
+        emit((state as IndividualDashboardLoaded).copyWith(successMessage: 'تم إلغاء الطلب بنجاح'));
+      } else if (state is IndividualDashboardEmpty) {
+        emit((state as IndividualDashboardEmpty).copyWith(successMessage: 'تم إلغاء الطلب بنجاح'));
+      }
     } else {
-      emit(state.copyWith(
-        status: IndividualDashboardStatus.loaded,
-        errorMessage: result.error,
-      ));
+      emit(IndividualDashboardError(errorMessage: result.error ?? 'Error cancelling request'));
+      await fetchDashboardData();
     }
   }
 
   Future<void> respondToVolunteer(int requestId, String action) async {
-    emit(state.copyWith(status: IndividualDashboardStatus.loading));
+    emit(const IndividualDashboardLoading());
 
     final result = await _repository.respondToVolunteer(requestId, action);
 
     if (result.isSuccess) {
-      emit(state.copyWith(
-        successMessage: action == 'accept' ? 'تم قبول عرض المتطوع' : 'تم رفض عرض المتطوع',
-      ));
-      fetchDashboardData();
+      await fetchDashboardData();
+      if (state is IndividualDashboardLoaded) {
+        emit((state as IndividualDashboardLoaded).copyWith(
+            successMessage: action == 'accept' ? 'تم قبول عرض المتطوع' : 'تم رفض عرض المتطوع'));
+      } else if (state is IndividualDashboardEmpty) {
+        emit((state as IndividualDashboardEmpty).copyWith(
+            successMessage: action == 'accept' ? 'تم قبول عرض المتطوع' : 'تم رفض عرض المتطوع'));
+      }
     } else {
-      emit(state.copyWith(
-        status: IndividualDashboardStatus.loaded,
-        errorMessage: result.error,
-      ));
+      emit(IndividualDashboardError(errorMessage: result.error ?? 'Error responding to volunteer'));
+      await fetchDashboardData();
     }
   }
 
   Future<void> completeRequest(int requestId) async {
-    emit(state.copyWith(status: IndividualDashboardStatus.loading));
+    emit(const IndividualDashboardLoading());
 
     final result = await _repository.completeRequest(requestId);
 
     if (result.isSuccess) {
       fetchDashboardData();
     } else {
-      emit(state.copyWith(
-        status: IndividualDashboardStatus.loaded,
-        errorMessage: result.error,
-      ));
+      emit(IndividualDashboardError(errorMessage: result.error ?? 'Error completing request'));
+      await fetchDashboardData();
     }
   }
 
   void clearMessages() {
-    emit(state.copyWith(clearError: true, clearSuccess: true));
-  }
-
-  @override
-  Future<void> close() {
-    // Only disconnect if we truly want to stop websocket everywhere,
-    // usually handled by auth logout.
-    return super.close();
+    if (state is IndividualDashboardLoaded) {
+      emit((state as IndividualDashboardLoaded).copyWith(clearError: true, clearSuccess: true));
+    } else if (state is IndividualDashboardEmpty) {
+      emit((state as IndividualDashboardEmpty).copyWith(clearError: true, clearSuccess: true));
+    }
   }
 }

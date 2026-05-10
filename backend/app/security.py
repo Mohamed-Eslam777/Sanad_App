@@ -4,22 +4,78 @@ Security utilities — uses bcrypt directly (no passlib) to avoid the
 """
 
 import bcrypt
-
-_BCRYPT_MAX_BYTES = 72
-
+import hashlib
 
 def _prepare(password: str) -> bytes:
-    """Encode to UTF-8 and truncate to 72 bytes (bcrypt hard limit)."""
-    encoded = password.encode("utf-8")
-    return encoded[:_BCRYPT_MAX_BYTES]
-
+    """Hash the password with SHA-256 and return hex string bytes.
+    This safely bypasses the bcrypt 72-byte limit while securely handling
+    arbitrarily long passwords."""
+    sha256_hash = hashlib.sha256(password.encode("utf-8")).hexdigest()
+    return sha256_hash.encode("utf-8")
 
 def hash_password(password: str) -> str:
     """Hash a plain-text password with bcrypt. Returns a str for DB storage."""
     hashed = bcrypt.hashpw(_prepare(password), bcrypt.gensalt())
     return hashed.decode("utf-8")
 
-
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a plain-text password against a bcrypt hash."""
     return bcrypt.checkpw(_prepare(plain_password), hashed_password.encode("utf-8"))
+
+import os
+from jose import jwt, JWTError
+from fastapi import HTTPException, status, Depends
+from fastapi.security import OAuth2PasswordBearer
+from datetime import datetime, timedelta
+
+ACCESS_TOKEN_EXPIRE_DAYS = 7
+
+SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key-here-change-this-in-production")
+ALGORITHM = "HS256"
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
+
+def verify_admin_jwt(token: str) -> dict:
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        role: str = payload.get("role")
+        if role != "admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="غير مصرح: مطلوب صلاحية المشرف"
+            )
+        return payload
+    except JWTError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="رمز غير صالح",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
+    to_encode = data.copy()
+    if expires_delta:
+        expire = datetime.utcnow() + expires_delta
+    else:
+        expire = datetime.utcnow() + timedelta(days=ACCESS_TOKEN_EXPIRE_DAYS)
+    to_encode.update({"exp": expire})
+    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    return encoded_jwt
+
+def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id: str = payload.get("sub")
+        if user_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="رمز غير صالح",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        return payload
+    except JWTError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="رمز غير صالح",
+            headers={"WWW-Authenticate": "Bearer"},
+        )

@@ -33,16 +33,16 @@ class ApiConstants {
   static String deleteUserUrl(int userId) => '$baseUrl/users/$userId';
 
   /// User Profile endpoints
-  static String userProfileUrl(int userId) => '$baseUrl/users/me/$userId';
-  static String updateUserProfileUrl(int userId) => '$baseUrl/users/me/$userId';
+  static String get userProfileUrl => '$baseUrl/users/me';
+  static String get updateUserProfileUrl => '$baseUrl/users/me';
   static String volunteerProfileUrl(int userId) => '$baseUrl/users/$userId/profile';
   static String publicProfileUrl(int userId) => '$baseUrl/users/$userId/public_profile';
 
   /// Help Request endpoints
   static String get createHelpRequestUrl => '$baseUrl/help-requests/';
   static String get activeRequestsUrl => '$baseUrl/help-requests/active';
-  static String myRequestsUrl(int userId) => '$baseUrl/help-requests/my-requests/$userId';
-  static String myAcceptedRequestsUrl(int userId) => '$baseUrl/help-requests/my-accepted/$userId';
+  static String get myRequestsUrl => '$baseUrl/help-requests/my-requests';
+  static String get myAcceptedRequestsUrl => '$baseUrl/help-requests/my-accepted';
   static String acceptRequestUrl(int requestId) => '$baseUrl/help-requests/$requestId/accept';
   static String cancelRequestUrl(int requestId) => '$baseUrl/help-requests/$requestId/cancel';
   static String respondToVolunteerUrl(int requestId) => '$baseUrl/help-requests/$requestId/individual-response';
@@ -51,12 +51,12 @@ class ApiConstants {
   /// Chat endpoints
   static String get sendMessageUrl => '$baseUrl/chat/send';
   static String get uploadAudioUrl => '$baseUrl/chat/upload-audio';
-  static String chatHistoryUrl(int requestId, int userId) => '$baseUrl/chat/history/$requestId?user_id=$userId';
+  static String chatHistoryUrl(int requestId) => '$baseUrl/chat/history/$requestId';
   static String markMessageReadUrl(int messageId) => '$baseUrl/chat/mark-read/$messageId';
 
   /// Rating endpoints
   static String get createRatingUrl => '$baseUrl/ratings/';
-  static String volunteerRatingsUrl(int volunteerId) => '$baseUrl/ratings/volunteer/$volunteerId';
+  static String get volunteerRatingsUrl => '$baseUrl/ratings/volunteer';
   static String volunteerStatsUrl(int volunteerId) => '$baseUrl/volunteer/stats/$volunteerId';
   static String checkRatingUrl(int requestId) => '$baseUrl/ratings/check/$requestId';
   static String deleteReviewUrl(int reviewId) => '$baseUrl/admin/reviews/$reviewId';
