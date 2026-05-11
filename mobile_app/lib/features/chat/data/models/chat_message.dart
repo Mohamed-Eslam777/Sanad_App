@@ -11,6 +11,7 @@ class ChatMessage {
   final String? audioUrl;
   final String timestamp;
   final bool isRead;
+  final bool isPending;
 
   const ChatMessage({
     required this.id,
@@ -21,6 +22,7 @@ class ChatMessage {
     this.audioUrl,
     required this.timestamp,
     required this.isRead,
+    this.isPending = false,
   });
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
@@ -32,5 +34,6 @@ class ChatMessage {
         audioUrl: json['audio_url'] as String?,
         timestamp: json['timestamp'] ?? '',
         isRead: json['is_read'] ?? false,
+        isPending: false,
       );
 }

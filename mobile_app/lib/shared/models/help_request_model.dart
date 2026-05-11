@@ -45,6 +45,21 @@ class HelpRequestModel {
           : null,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'request_type': requestType,
+      'description': description,
+      'location': location,
+      'latitude': latitude,
+      'longitude': longitude,
+      'status': status,
+      'created_at': createdAt,
+      'individual': individual?.toJson(),
+      'volunteer': volunteer?.toJson(),
+    };
+  }
 }
 
 class IndividualInfo {
@@ -70,6 +85,16 @@ class IndividualInfo {
       selfiePath: json['selfie_path'],
       disabilityType: json['disability_type'],
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'phone': phone,
+      'selfie_path': selfiePath,
+      'disability_type': disabilityType,
+    };
   }
   
   // Convert to UserModel for chat
@@ -104,6 +129,15 @@ class VolunteerInfo {
       phone: json['phone'] ?? '',
       selfiePath: json['selfie_path'],
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'phone': phone,
+      'selfie_path': selfiePath,
+    };
   }
   
   // Convert to UserModel for chat

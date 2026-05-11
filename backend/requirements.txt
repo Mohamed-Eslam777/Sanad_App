@@ -6,6 +6,7 @@ uvicorn[standard]==0.27.0
 sqlmodel==0.0.14
 sqlalchemy==2.0.25
 alembic
+psycopg2-binary
 
 # File Handling
 python-multipart==0.0.6
@@ -24,3 +25,8 @@ websockets==12.0
 
 # Environment Variables
 python-dotenv==1.0.0
+
+# Testing
+pytest
+pytest-asyncio
+httpx

@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:mobile_app/core/config/api_constants.dart';
 import 'package:mobile_app/core/services/api_service.dart';
 import 'package:mobile_app/shared/models/help_request_model.dart';
+import 'package:mobile_app/features/volunteer/data/datasources/volunteer_local_data_source.dart';
 
 class VolunteerRatingData {
   final double? averageRating;
@@ -26,6 +27,10 @@ class VolunteerResult<T> {
 
 /// Single source of truth for all volunteer-related network operations.
 class VolunteerRepository {
+  final VolunteerLocalDataSource localDataSource;
+
+  VolunteerRepository({VolunteerLocalDataSource? localDataSource})
+      : localDataSource = localDataSource ?? VolunteerLocalDataSource();
   /// Fetches the volunteer's rating.
   Future<VolunteerResult<VolunteerRatingData>> getVolunteerRating(int userId) async {
     try {
@@ -76,8 +81,16 @@ class VolunteerRepository {
          return VolunteerResult.failure('Failed to fetch requests');
       }
 
+      await localDataSource.cacheActiveRequests(allRequests);
+
       return VolunteerResult.success(allRequests);
     } catch (e) {
+      try {
+        final cachedRequests = await localDataSource.getCachedActiveRequests();
+        if (cachedRequests.isNotEmpty) {
+          return VolunteerResult.success(cachedRequests);
+        }
+      } catch (_) {}
       return VolunteerResult.failure('Connection error: $e');
     }
   }
@@ -92,11 +105,20 @@ class VolunteerRepository {
       if (response.statusCode == 200) {
         final List<dynamic> data = json.decode(utf8.decode(response.bodyBytes));
         final requests = data.map((j) => HelpRequestModel.fromJson(j)).toList();
+        
+        await localDataSource.cacheActiveRequests(requests);
+        
         return VolunteerResult.success(requests);
       } else {
         return VolunteerResult.failure('Failed to fetch requests (${response.statusCode})');
       }
     } catch (e) {
+      try {
+        final cachedRequests = await localDataSource.getCachedActiveRequests();
+        if (cachedRequests.isNotEmpty) {
+          return VolunteerResult.success(cachedRequests);
+        }
+      } catch (_) {}
       return VolunteerResult.failure('Connection error: $e');
     }
   }

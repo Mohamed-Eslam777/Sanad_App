@@ -83,11 +83,13 @@ class ChatBubble extends StatelessWidget {
                   ? ChatAudioBubble(
                       audioUrl: message.audioUrl!,
                       isMe: isMe,
-                      timestamp: _formatTime(message.timestamp))
+                      timestamp: _formatTime(message.timestamp),
+                      isPending: message.isPending)
                   : ChatTextBubble(
                       message: message.message,
                       isMe: isMe,
-                      timestamp: _formatTime(message.timestamp)),
+                      timestamp: _formatTime(message.timestamp),
+                      isPending: message.isPending),
             ),
           ),
           if (isMe) const SizedBox(width: 8),
@@ -105,12 +107,14 @@ class ChatTextBubble extends StatelessWidget {
   final String message;
   final bool isMe;
   final String timestamp;
+  final bool isPending;
 
   const ChatTextBubble({
     super.key,
     required this.message,
     required this.isMe,
     required this.timestamp,
+    this.isPending = false,
   });
 
   @override
@@ -127,13 +131,28 @@ class ChatTextBubble extends StatelessWidget {
               height: 1.4),
         ),
         const SizedBox(height: 4),
-        Text(
-          timestamp,
-          style: GoogleFonts.cairo(
-              fontSize: 11,
-              color: isMe
-                  ? Colors.white70
-                  : cs.onSurface.withValues(alpha: 0.5)),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              timestamp,
+              style: GoogleFonts.cairo(
+                  fontSize: 11,
+                  color: isMe
+                      ? Colors.white70
+                      : cs.onSurface.withValues(alpha: 0.5)),
+            ),
+            if (isPending) ...[
+              const SizedBox(width: 4),
+              Icon(
+                Icons.access_time,
+                size: 14,
+                color: isMe
+                    ? Colors.white70
+                    : cs.onSurface.withValues(alpha: 0.5),
+              ),
+            ],
+          ],
         ),
       ],
     );
@@ -148,12 +167,14 @@ class ChatAudioBubble extends StatefulWidget {
   final String audioUrl;
   final bool isMe;
   final String timestamp;
+  final bool isPending;
 
   const ChatAudioBubble({
     super.key,
     required this.audioUrl,
     required this.isMe,
     required this.timestamp,
+    this.isPending = false,
   });
 
   @override
@@ -291,8 +312,21 @@ class _ChatAudioBubbleState extends State<ChatAudioBubble> {
           ],
         ),
         const SizedBox(height: 4),
-        Text(widget.timestamp,
-            style: GoogleFonts.cairo(fontSize: 11, color: textColor)),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(widget.timestamp,
+                style: GoogleFonts.cairo(fontSize: 11, color: textColor)),
+            if (widget.isPending) ...[
+              const SizedBox(width: 4),
+              Icon(
+                Icons.access_time,
+                size: 14,
+                color: textColor,
+              ),
+            ],
+          ],
+        ),
       ],
     );
   }

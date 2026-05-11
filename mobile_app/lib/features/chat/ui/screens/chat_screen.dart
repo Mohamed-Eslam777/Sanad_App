@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:mobile_app/core/config/api_constants.dart';
+import 'package:mobile_app/core/services/websocket_service.dart';
 import 'package:mobile_app/features/chat/logic/cubit/chat_cubit.dart';
 import 'package:mobile_app/features/chat/logic/cubit/chat_state.dart';
 import 'package:mobile_app/features/chat/ui/widgets/chat_bubble.dart';
@@ -74,7 +75,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
         // Auto-scroll on new messages
         if (state.status == ChatStatus.loaded &&
-            state.messages.isNotEmpty) {
+            state.allMessages.isNotEmpty) {
           _scrollToBottom();
         }
       },
@@ -123,12 +124,28 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
           body: Column(
             children: [
+              // ── Offline Indicator ───────────────────────────────────
+              if (state.wsStatus == WebSocketConnectionStatus.disconnected)
+                Container(
+                  width: double.infinity,
+                  color: Colors.amber[800],
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(
+                    'غير متصل. ستتم مزامنة الرسائل عند عودة الاتصال.',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.cairo(
+                      fontSize: 12,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               // ── Message list ────────────────────────────────────────
               Expanded(
                 child: state.status == ChatStatus.loading &&
-                        state.messages.isEmpty
+                        state.allMessages.isEmpty
                     ? const Center(child: CircularProgressIndicator())
-                    : state.messages.isEmpty
+                    : state.allMessages.isEmpty
                         ? Center(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -155,9 +172,9 @@ class _ChatScreenState extends State<ChatScreen> {
                         : ListView.builder(
                             controller: _scrollController,
                             padding: const EdgeInsets.all(16),
-                            itemCount: state.messages.length,
+                            itemCount: state.allMessages.length,
                             itemBuilder: (_, i) => ChatBubble(
-                              message: state.messages[i],
+                              message: state.allMessages[i],
                               currentUserId: widget.currentUser.id,
                               otherUserSelfiePath:
                                   widget.otherUser.selfiePath,

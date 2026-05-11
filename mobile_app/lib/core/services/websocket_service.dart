@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:web_socket_channel/web_socket_channel.dart';
-import 'package:web_socket_channel/status.dart' as status;
+import 'package:web_socket_channel/status.dart' as ws_status;
 import 'package:mobile_app/core/config/api_constants.dart';
 import 'package:mobile_app/core/services/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+enum WebSocketConnectionStatus { connected, connecting, disconnected }
 
 class WebSocketService {
   static final WebSocketService _instance = WebSocketService._internal();
@@ -18,11 +21,15 @@ class WebSocketService {
   Timer? _reconnectTimer;
   
   int? _volunteerId;
-  bool _isConnected = false;
+  final _statusController = StreamController<WebSocketConnectionStatus>.broadcast();
+  
+  WebSocketConnectionStatus _status = WebSocketConnectionStatus.disconnected;
+  WebSocketConnectionStatus get status => _status;
+  Stream<WebSocketConnectionStatus> get statusStream => _statusController.stream;
+
   bool _shouldReconnect = true;
   int _reconnectAttempts = 0;
   static const int _maxReconnectAttempts = 5;
-  static const Duration _reconnectDelay = Duration(seconds: 3);
   static const Duration _heartbeatInterval = Duration(seconds: 30);
 
   final NotificationService _notificationService = NotificationService();
@@ -33,11 +40,18 @@ class WebSocketService {
   Function()? onDisconnected;
   Function(String)? onError;
 
-  bool get isConnected => _isConnected;
+  bool get isConnected => _status == WebSocketConnectionStatus.connected;
+
+  void _updateStatus(WebSocketConnectionStatus newStatus) {
+    if (_status != newStatus) {
+      _status = newStatus;
+      _statusController.add(_status);
+    }
+  }
 
   /// Connect to WebSocket server
   Future<void> connect(int volunteerId) async {
-    if (_isConnected && _volunteerId == volunteerId) {
+    if (isConnected && _volunteerId == volunteerId) {
       debugPrint('⚠️ Already connected to WebSocket');
       return;
     }
@@ -51,6 +65,8 @@ class WebSocketService {
 
   Future<void> _connectInternal() async {
     try {
+      _updateStatus(WebSocketConnectionStatus.connecting);
+      
       // Close existing connection if any
       await disconnect(shouldReconnect: false);
 
@@ -71,11 +87,10 @@ class WebSocketService {
         _onMessage,
         onError: _onStreamError,
         onDone: _onStreamDone,
-        cancelOnError: false,
-      );
+        );
 
-      _isConnected = true;
       _reconnectAttempts = 0;
+      _updateStatus(WebSocketConnectionStatus.connected);
       debugPrint('✅ WebSocket connected');
 
       // Start heartbeat
@@ -85,7 +100,7 @@ class WebSocketService {
       onConnected?.call();
     } catch (e) {
       debugPrint('❌ WebSocket connection error: $e');
-      _isConnected = false;
+      _updateStatus(WebSocketConnectionStatus.disconnected);
       onError?.call(e.toString());
       
       // Attempt reconnection
@@ -167,7 +182,7 @@ class WebSocketService {
   /// Handle stream errors
   void _onStreamError(Object error) {
     debugPrint('❌ WebSocket stream error: $error');
-    _isConnected = false;
+    _updateStatus(WebSocketConnectionStatus.disconnected);
     onError?.call(error.toString());
     _scheduleReconnect();
   }
@@ -175,7 +190,7 @@ class WebSocketService {
   /// Handle stream done (connection closed)
   void _onStreamDone() {
     debugPrint('🔌 WebSocket connection closed');
-    _isConnected = false;
+    _updateStatus(WebSocketConnectionStatus.disconnected);
     _stopHeartbeat();
     onDisconnected?.call();
     
@@ -189,7 +204,7 @@ class WebSocketService {
     _stopHeartbeat();
     
     _heartbeatTimer = Timer.periodic(_heartbeatInterval, (timer) {
-      if (_isConnected && _channel != null) {
+      if (isConnected && _channel != null) {
         try {
           _channel!.sink.add('ping');
           debugPrint('💓 Heartbeat sent');
@@ -218,10 +233,13 @@ class WebSocketService {
     }
 
     _reconnectAttempts++;
-    debugPrint('🔄 Scheduling reconnect attempt $_reconnectAttempts/$_maxReconnectAttempts');
+    final delaySeconds = math.pow(2, _reconnectAttempts - 1).toInt();
+    final delay = Duration(seconds: delaySeconds);
+    
+    debugPrint('🔄 Scheduling reconnect attempt $_reconnectAttempts/$_maxReconnectAttempts in ${delay.inSeconds}s');
 
     _reconnectTimer?.cancel();
-    _reconnectTimer = Timer(_reconnectDelay, () {
+    _reconnectTimer = Timer(delay, () {
       debugPrint('🔄 Attempting to reconnect...');
       _connectInternal();
     });
@@ -229,7 +247,7 @@ class WebSocketService {
 
   /// Send a message through WebSocket
   void sendMessage(String message) {
-    if (_isConnected && _channel != null) {
+    if (isConnected && _channel != null) {
       try {
         _channel!.sink.add(message);
         debugPrint('📤 Message sent: $message');
@@ -246,7 +264,7 @@ class WebSocketService {
     debugPrint('🔌 Disconnecting WebSocket...');
     
     _shouldReconnect = shouldReconnect;
-    _isConnected = false;
+    _updateStatus(WebSocketConnectionStatus.disconnected);
     
     _stopHeartbeat();
     _reconnectTimer?.cancel();
@@ -255,7 +273,7 @@ class WebSocketService {
     await _subscription?.cancel();
     _subscription = null;
     
-    await _channel?.sink.close(status.goingAway);
+    await _channel?.sink.close(ws_status.goingAway);
     _channel = null;
     
     debugPrint('✅ WebSocket disconnected');

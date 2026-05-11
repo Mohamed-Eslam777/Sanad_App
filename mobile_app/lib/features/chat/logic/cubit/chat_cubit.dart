@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:mobile_app/features/chat/data/repositories/chat_repository.dart';
 import 'package:mobile_app/features/chat/logic/cubit/chat_state.dart';
+import 'package:mobile_app/core/services/websocket_service.dart';
+import 'package:mobile_app/features/chat/data/models/chat_message.dart';
 
 /// Manages chat business logic — message polling, sending text/audio.
 ///
@@ -16,6 +18,12 @@ class ChatCubit extends Cubit<ChatState> {
   final int otherUserId;
 
   Timer? _pollingTimer;
+  
+  final WebSocketService _webSocketService = WebSocketService();
+  StreamSubscription? _wsStatusSubscription;
+
+  final List<String> _pendingTextMessages = [];
+  final List<String> _pendingAudioMessages = [];
 
   ChatCubit({
     required ChatRepository repository,
@@ -23,13 +31,74 @@ class ChatCubit extends Cubit<ChatState> {
     required this.currentUserId,
     required this.otherUserId,
   })  : _repository = repository,
-        super(const ChatState()) {
-    // Start loading + polling immediately on creation
+        super(ChatState(wsStatus: WebSocketService().status)) {
     fetchMessages();
     _pollingTimer = Timer.periodic(
       const Duration(seconds: 3),
       (_) => fetchMessages(silent: true),
     );
+
+    _wsStatusSubscription = _webSocketService.statusStream.listen((status) {
+      if (status == WebSocketConnectionStatus.connected) {
+        _flushPendingQueue();
+      }
+      emit(state.copyWith(wsStatus: status));
+    });
+  }
+
+  // ── Flush queue ───────────────────────────────────────────────────────
+  Future<void> _flushPendingQueue() async {
+    if (_pendingTextMessages.isEmpty && _pendingAudioMessages.isEmpty) return;
+    
+    final textsToSend = List<String>.from(_pendingTextMessages);
+    final audiosToSend = List<String>.from(_pendingAudioMessages);
+    
+    _pendingTextMessages.clear();
+    _pendingAudioMessages.clear();
+
+    _updatePendingMessagesState();
+
+    for (final text in textsToSend) {
+      await sendTextMessage(text);
+    }
+    for (final audio in audiosToSend) {
+      await sendAudioMessage(audio);
+    }
+  }
+
+  void _updatePendingMessagesState() {
+    final List<ChatMessage> mockPending = [];
+    final now = DateTime.now().toIso8601String();
+    
+    int tempId = -1;
+    for (final text in _pendingTextMessages) {
+      mockPending.add(ChatMessage(
+        id: tempId--,
+        senderId: currentUserId,
+        senderName: '',
+        receiverId: otherUserId,
+        message: text,
+        timestamp: now,
+        isRead: false,
+        isPending: true,
+      ));
+    }
+    
+    for (final audio in _pendingAudioMessages) {
+      mockPending.add(ChatMessage(
+        id: tempId--,
+        senderId: currentUserId,
+        senderName: '',
+        receiverId: otherUserId,
+        message: 'رسالة صوتية',
+        audioUrl: audio,
+        timestamp: now,
+        isRead: false,
+        isPending: true,
+      ));
+    }
+
+    emit(state.copyWith(pendingMessages: mockPending));
   }
 
   // ── Fetch messages ────────────────────────────────────────────────────
@@ -69,6 +138,12 @@ class ChatCubit extends Cubit<ChatState> {
   Future<void> sendTextMessage(String text) async {
     if (text.trim().isEmpty) return;
 
+    if (_webSocketService.status != WebSocketConnectionStatus.connected) {
+      _pendingTextMessages.add(text.trim());
+      _updatePendingMessagesState();
+      return;
+    }
+
     emit(state.copyWith(status: ChatStatus.sending));
 
     final result = await _repository.sendMessage(
@@ -95,6 +170,12 @@ class ChatCubit extends Cubit<ChatState> {
   /// Sends an audio message from the given file path (or blob URL on web).
   Future<void> sendAudioMessage(String audioFilePath) async {
     if (audioFilePath.isEmpty) return;
+
+    if (_webSocketService.status != WebSocketConnectionStatus.connected) {
+      _pendingAudioMessages.add(audioFilePath);
+      _updatePendingMessagesState();
+      return;
+    }
 
     emit(state.copyWith(status: ChatStatus.sending));
 
@@ -125,6 +206,7 @@ class ChatCubit extends Cubit<ChatState> {
   @override
   Future<void> close() {
     _pollingTimer?.cancel();
+    _wsStatusSubscription?.cancel();
     return super.close();
   }
 }
