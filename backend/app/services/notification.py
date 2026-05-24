@@ -99,7 +99,8 @@ async def notify_individual_volunteer_offered(individual_id: int, request_data: 
         },
         "timestamp": datetime.now().isoformat()
     }
-    # Currently only volunteers have WebSockets in the implementation.
-    # To notify the individual, they would need a WebSocket connection too,
-    # or this will be handled via FCM push notifications eventually.
-    pass
+    # Deliver the notification to the individual if they have an active WebSocket
+    # connection. send_personal_message is a no-op when the user is offline
+    # (active_connections[individual_id] simply won't exist), so no explicit
+    # KeyError handling is required — the manager already guards against it.
+    await manager.send_personal_message(notification, individual_id)
