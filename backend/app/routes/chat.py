@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Form, HTTPException, UploadFile, File, Request
+from fastapi import APIRouter, Form, HTTPException, UploadFile, File, Request, Depends
 from sqlmodel import Session, select
 import os
 import uuid
@@ -8,17 +8,19 @@ from app.database import engine
 from app.models.user import User
 from app.models.help_request import HelpRequest
 from app.models.chat_message import ChatMessage
+from app.security import get_current_user
 
 router = APIRouter()
 
 @router.post("/chat/send")
 async def send_message(
     request_id: int = Form(...),
-    sender_id: int = Form(...),
     receiver_id: int = Form(...),
     message: Optional[str] = Form(None),
-    audio_url: Optional[str] = Form(None)
+    audio_url: Optional[str] = Form(None),
+    current_user: dict = Depends(get_current_user)
 ):
+    sender_id = int(current_user["sub"])
     text = (message or "").strip()
     audio = (audio_url or "").strip() or None
 
@@ -49,15 +51,35 @@ async def send_message(
         session.commit()
         session.refresh(new_message)
 
+        # Trigger async WebSocket broadcast for new message
+        message_details = {
+            "id": new_message.id,
+            "request_id": new_message.request_id,
+            "sender_id": new_message.sender_id,
+            "receiver_id": new_message.receiver_id,
+            "message": new_message.message,
+            "audio_url": getattr(new_message, "audio_url", None),
+            "timestamp": new_message.timestamp if new_message.timestamp else None,
+            "is_read": new_message.is_read
+        }
+        
+        import asyncio
+        from app.services.notification import manager
+        asyncio.create_task(manager.send_personal_message(
+            {"type": "new_chat_message", "data": message_details},
+            receiver_id
+        ))
+
         return {"status": "success", "message_id": new_message.id}
 
 
 @router.post("/chat/upload-audio")
 async def upload_audio(
     file: UploadFile = File(...),
-    sender_id: int = Form(...),
     request: Request = None,
+    current_user: dict = Depends(get_current_user),
 ):
+    sender_id = int(current_user["sub"])
     allowed_extensions = {".m4a", ".mp3", ".ogg", ".wav", ".aac", ".opus", ".webm"}
     ext = os.path.splitext(file.filename or "")[1].lower()
     if ext not in allowed_extensions:
@@ -78,10 +100,25 @@ async def upload_audio(
 
     os.makedirs("uploads/audio", exist_ok=True)
 
+    MAX_AUDIO_SIZE = 5 * 1024 * 1024  # 5 MB
+
     try:
-        contents = await file.read()
+        chunks: list[bytes] = []
+        total_size = 0
+        while chunk := await file.read(1024 * 1024):  # read 1 MB at a time
+            total_size += len(chunk)
+            if total_size > MAX_AUDIO_SIZE:
+                raise HTTPException(
+                    status_code=413,
+                    detail="File too large. Maximum size is 5MB.",
+                )
+            chunks.append(chunk)
+
         with open(save_path, "wb") as f:
-            f.write(contents)
+            for chunk in chunks:
+                f.write(chunk)
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"فشل حفظ الملف الصوتي: {str(e)}")
 
@@ -92,7 +129,8 @@ async def upload_audio(
 
 
 @router.get("/chat/history/{request_id}")
-async def get_chat_history(request_id: int, user_id: int):
+async def get_chat_history(request_id: int, current_user: dict = Depends(get_current_user)):
+    user_id = int(current_user["sub"])
     try:
         with Session(engine) as session:
             request = session.get(HelpRequest, request_id)
@@ -141,4 +179,12 @@ async def mark_message_read(message_id: int):
         message.is_read = True
         session.add(message)
         session.commit()
+        
+        import asyncio
+        from app.services.notification import manager
+        asyncio.create_task(manager.send_personal_message(
+            {"type": "message_read", "message_id": message_id},
+            message.sender_id
+        ))
+        
         return {"status": "success"}
