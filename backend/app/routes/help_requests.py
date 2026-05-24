@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Form, HTTPException, Depends
 from sqlmodel import Session, select
 from sqlalchemy import case, desc
+from sqlalchemy.orm import aliased
 from datetime import datetime
 import asyncio
 from app.database import engine
@@ -65,103 +66,108 @@ async def create_help_request(
 
 @router.get("/help-requests/active")
 async def get_active_requests(current_user: dict = Depends(get_current_user)):
+    IndividualUser = aliased(User)
     with Session(engine) as session:
-        requests = session.exec(select(HelpRequest).where(HelpRequest.status == "pending")).all()
-        
-        result = []
-        for req in requests:
-            individual = session.get(User, req.individual_id)
-            if individual:
-                result.append({
-                    "id": req.id,
-                    "request_type": req.request_type,
-                    "description": req.description,
-                    "location": req.location,
-                    "latitude": req.latitude,
-                    "longitude": req.longitude,
-                    "created_at": req.created_at,
-                    "individual": {
-                        "id": individual.id,
-                        "name": individual.name,
-                        "phone": individual.phone,
-                        "selfie_path": individual.selfie_path,
-                        "disability_type": individual.disability_type
-                    }
-                })
-        return result
+        # Single JOIN query — eliminates N+1 session.get(User, individual_id) calls.
+        rows = session.exec(
+            select(HelpRequest, IndividualUser)
+            .join(IndividualUser, HelpRequest.individual_id == IndividualUser.id)
+            .where(HelpRequest.status == "pending")
+        ).all()
+
+        return [
+            {
+                "id": req.id,
+                "request_type": req.request_type,
+                "description": req.description,
+                "location": req.location,
+                "latitude": req.latitude,
+                "longitude": req.longitude,
+                "created_at": req.created_at,
+                "individual": {
+                    "id": individual.id,
+                    "name": individual.name,
+                    "phone": individual.phone,
+                    "selfie_path": individual.selfie_path,
+                    "disability_type": individual.disability_type,
+                },
+            }
+            for req, individual in rows
+        ]
 
 
 @router.get("/help-requests/my-requests")
 async def get_my_requests(current_user: dict = Depends(get_current_user)):
     user_id = int(current_user["sub"])
+    VolunteerUser = aliased(User)
     with Session(engine) as session:
-        requests = session.exec(
-            select(HelpRequest)
+        # LEFT OUTER JOIN so requests without a volunteer still appear.
+        # Eliminates the per-row session.get(User, volunteer_id) N+1 calls.
+        rows = session.exec(
+            select(HelpRequest, VolunteerUser)
+            .outerjoin(VolunteerUser, HelpRequest.volunteer_id == VolunteerUser.id)
             .where(HelpRequest.individual_id == user_id)
             .order_by(
                 case(
                     (HelpRequest.status == "pending", 0),
                     (HelpRequest.status == "accepted", 1),
-                    else_=2
+                    else_=2,
                 ),
-                desc(HelpRequest.created_at)
+                desc(HelpRequest.created_at),
             )
         ).all()
-        
+
         result = []
-        for req in requests:
-            request_data = {
+        for req, volunteer in rows:
+            result.append({
                 "id": req.id,
                 "request_type": req.request_type,
                 "description": req.description,
                 "location": req.location,
                 "status": req.status,
                 "created_at": req.created_at,
-                "volunteer": None
-            }
-            if req.volunteer_id:
-                volunteer = session.get(User, req.volunteer_id)
-                if volunteer:
-                    request_data["volunteer"] = {
-                        "id": volunteer.id,
-                        "name": volunteer.name,
-                        "phone": volunteer.phone,
-                        "selfie_path": volunteer.selfie_path
-                    }
-            result.append(request_data)
+                "volunteer": {
+                    "id": volunteer.id,
+                    "name": volunteer.name,
+                    "phone": volunteer.phone,
+                    "selfie_path": volunteer.selfie_path,
+                } if volunteer else None,
+            })
         return result
 
 
 @router.get("/help-requests/my-accepted")
 async def get_my_accepted_requests(current_user: dict = Depends(get_current_user)):
     volunteer_id = int(current_user["sub"])
+    IndividualUser = aliased(User)
     with Session(engine) as session:
-        requests = session.exec(
-            select(HelpRequest).where(
+        # Single JOIN query — eliminates N+1 session.get(User, individual_id) calls.
+        rows = session.exec(
+            select(HelpRequest, IndividualUser)
+            .join(IndividualUser, HelpRequest.individual_id == IndividualUser.id)
+            .where(
                 HelpRequest.volunteer_id == volunteer_id,
-                HelpRequest.status.in_(["accepted", "confirmed"])
+                HelpRequest.status.in_(["accepted", "confirmed"]),
             )
         ).all()
-        
+
         result = []
-        for req in requests:
-            individual = session.get(User, req.individual_id)
-            if individual:
-                result.append({
-                    "id": req.id,
-                    "request_type": req.request_type,
-                    "description": req.description,
-                    "location": req.location,
-                    "status": req.status,
-                    "created_at": req.created_at,
-                    "individual": {
-                        "id": individual.id,
-                        "name": individual.name,
-                        "phone": individual.phone,
-                        "selfie_path": individual.selfie_path,
-                        "disability_type": individual.disability_type
-                    }
-                })
+        for req, individual in rows:
+            result.append({
+                "id": req.id,
+                "request_type": req.request_type,
+                "description": req.description,
+                "location": req.location,
+                "status": req.status,
+                "created_at": req.created_at,
+                "individual": {
+                    "id": individual.id,
+                    "name": individual.name,
+                    "phone": individual.phone,
+                    "selfie_path": individual.selfie_path,
+                    "disability_type": individual.disability_type,
+                },
+            })
         return result
 
 @router.patch("/help-requests/{request_id}/cancel")
