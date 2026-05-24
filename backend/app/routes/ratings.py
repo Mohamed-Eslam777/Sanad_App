@@ -1,41 +1,104 @@
-from fastapi import APIRouter, Form, HTTPException
+from fastapi import APIRouter, Depends, Form, HTTPException
 from sqlmodel import Session, select
-from app.database import engine
+from app.database import engine, get_session
 from app.models.user import User
 from app.models.help_request import HelpRequest
 from app.models.rating import Rating
+from app.security import get_current_user
 
 router = APIRouter()
+
+
+@router.get("/ratings/volunteer")
+async def get_my_ratings(
+    session: Session = Depends(get_session),
+    current_user: dict = Depends(get_current_user),
+):
+    """Return ratings for the currently authenticated volunteer."""
+    volunteer_id = int(current_user["sub"])
+    ratings = session.exec(
+        select(Rating).where(Rating.volunteer_id == volunteer_id)
+    ).all()
+
+    if not ratings:
+        return {
+            "volunteer_id": volunteer_id,
+            "average_rating": 0,
+            "total_ratings": 0,
+            "ratings": [],
+        }
+
+    total = sum(r.rating for r in ratings)
+    average = total / len(ratings)
+
+    ratings_list = []
+    for r in ratings:
+        individual = session.get(User, r.individual_id)
+        ratings_list.append({
+            "rating": r.rating,
+            "comment": r.comment,
+            "individual_name": individual.name if individual else "Unknown",
+            "created_at": r.created_at,
+        })
+
+    return {
+        "volunteer_id": volunteer_id,
+        "average_rating": round(average, 2),
+        "total_ratings": len(ratings),
+        "ratings": ratings_list,
+    }
+
 
 @router.post("/ratings/")
 async def create_rating(
     request_id: int = Form(...),
     volunteer_id: int = Form(...),
     rating: int = Form(...),
-    comment: str = Form("")
+    comment: str = Form(""),
+    current_user: dict = Depends(get_current_user),
 ):
     if rating < 1 or rating > 5:
         raise HTTPException(status_code=400, detail="التقييم يجب أن يكون بين 1 و 5")
-    
+
     with Session(engine) as session:
-        request = session.get(HelpRequest, request_id)
-        if not request:
+        help_request = session.get(HelpRequest, request_id)
+        if not help_request:
             raise HTTPException(status_code=404, detail="الطلب غير موجود")
-        if request.status != "completed":
-            raise HTTPException(status_code=400, detail="يمكن التقييم فقط بعد إكمال الطلب")
-        
+
+        # Rule 1 – Completion: only completed requests can be rated.
+        if help_request.status != "completed":
+            raise HTTPException(
+                status_code=400,
+                detail="Cannot rate an incomplete request",
+            )
+
+        # Rule 2 – Ownership: only the individual who made the request can rate it.
+        if int(current_user["sub"]) != help_request.individual_id:
+            raise HTTPException(
+                status_code=403,
+                detail="You can only rate your own requests",
+            )
+
+        # Rule 3 – Correct volunteer: the rated volunteer must be the one who
+        # actually served this request (prevents rating arbitrary volunteers).
+        if volunteer_id != help_request.volunteer_id:
+            raise HTTPException(
+                status_code=400,
+                detail="This volunteer did not serve this request",
+            )
+
         existing_rating = session.exec(select(Rating).where(Rating.request_id == request_id)).first()
         if existing_rating:
             raise HTTPException(status_code=400, detail="تم تقييم هذا الطلب مسبقاً")
-        
+
         new_rating = Rating(
             request_id=request_id,
             volunteer_id=volunteer_id,
-            individual_id=request.individual_id,
+            individual_id=help_request.individual_id,
             rating=rating,
-            comment=comment if comment else None
+            comment=comment if comment else None,
         )
-        
+
         session.add(new_rating)
         session.commit()
         return {"status": "success", "message": "تم إضافة التقييم بنجاح"}
