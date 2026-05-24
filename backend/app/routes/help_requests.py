@@ -185,7 +185,10 @@ async def cancel_help_request(
             raise HTTPException(status_code=403, detail="غير مصرح لك بإلغاء هذا الطلب")
             
         if request.status not in ["pending", "accepted"]:
-            raise HTTPException(status_code=400, detail="لا يمكن إلغاء الطلب في هذه المرحلة")
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid state transition. Request is currently {request.status}",
+            )
             
         cancel_type = "Silent Cancel"
         if request.status == "accepted":
@@ -219,7 +222,10 @@ async def volunteer_accept_request(
         if not request:
             raise HTTPException(status_code=404, detail="الطلب غير موجود")
         if request.status != "pending":
-            raise HTTPException(status_code=400, detail="هذا الطلب غير متاح")
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid state transition. Request is currently {request.status}",
+            )
         
         request.volunteer_id = volunteer_id
         request.status = "accepted"
@@ -242,6 +248,14 @@ async def individual_respond_to_volunteer(
             raise HTTPException(status_code=404, detail="الطلب غير موجود")
         if request.individual_id != int(current_user["sub"]):
             raise HTTPException(status_code=403, detail="غير مصرح")
+
+        # State machine guard: individual can only respond when a volunteer has
+        # offered (status == "accepted"). Prevents double-responses and bypasses.
+        if request.status != "accepted":
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid state transition. Request is currently {request.status}",
+            )
         
         if action == "accept":
             request.status = "confirmed"
@@ -268,6 +282,14 @@ async def complete_request(
             raise HTTPException(status_code=404, detail="الطلب غير موجود")
         if request.individual_id != int(current_user["sub"]) and request.volunteer_id != int(current_user["sub"]):
             raise HTTPException(status_code=403, detail="غير مصرح")
+
+        # State machine guard: a request can only be completed from "confirmed".
+        # Prevents jumping from pending/accepted/cancelled directly to completed.
+        if request.status != "confirmed":
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid state transition. Request is currently {request.status}",
+            )
         
         request.status = "completed"
         request.updated_at = datetime.now().isoformat()
