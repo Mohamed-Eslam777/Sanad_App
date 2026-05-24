@@ -8,7 +8,7 @@ from app.database import engine
 from app.models.user import User
 from app.models.help_request import HelpRequest
 from app.middleware import _BAN_MESSAGE
-from app.services.notification import notify_volunteers_new_request
+from app.services.notification import notify_volunteers_new_request, manager
 from app.security import get_current_user
 
 router = APIRouter()
@@ -191,16 +191,27 @@ async def cancel_help_request(
             )
             
         cancel_type = "Silent Cancel"
+        notified_volunteer_id = None  # track for post-commit WS notification
         if request.status == "accepted":
             cancel_type = "Active Cancel"
+            notified_volunteer_id = request.volunteer_id  # capture BEFORE nulling
             request.volunteer_id = None
-            
+
+        cancelled_request_id = request.id
         request.status = "cancelled"
         request.updated_at = datetime.now().isoformat()
-        
+
         session.add(request)
         session.commit()
-        return {"status": "success", "message": "تم إلغاء الطلب بنجاح", "cancel_type": cancel_type}
+
+    # Session is fully committed and closed — safe to dispatch the notification.
+    if notified_volunteer_id is not None:
+        asyncio.create_task(manager.send_personal_message(
+            {"type": "request_cancelled", "request_id": cancelled_request_id},
+            notified_volunteer_id,
+        ))
+
+    return {"status": "success", "message": "تم إلغاء الطلب بنجاح", "cancel_type": cancel_type}
 
 
 @router.post("/help-requests/{request_id}/accept")
@@ -225,6 +236,13 @@ async def volunteer_accept_request(
             raise HTTPException(
                 status_code=400,
                 detail=f"Invalid state transition. Request is currently {request.status}",
+            )
+
+        # Bug #15: prevent a volunteer from accepting their own request.
+        if request.individual_id == volunteer_id:
+            raise HTTPException(
+                status_code=400,
+                detail="You cannot accept your own help request",
             )
         
         request.volunteer_id = volunteer_id
