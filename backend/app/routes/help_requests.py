@@ -56,9 +56,11 @@ async def create_help_request(
             "individual_phone": user.phone,
             "disability_type": user.disability_type
         }
+        saved_request_id = new_request.id
 
-        asyncio.create_task(notify_volunteers_new_request(new_request.id, request_data))
-        return {"status": "success", "request_id": new_request.id}
+    # Session is now fully committed and closed — safe to fire the notification.
+    asyncio.create_task(notify_volunteers_new_request(saved_request_id, request_data))
+    return {"status": "success", "request_id": saved_request_id}
 
 
 @router.get("/help-requests/active")

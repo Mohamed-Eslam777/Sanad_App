@@ -10,14 +10,23 @@ from app.models.help_request import HelpRequest
 from app.models.chat_message import ChatMessage
 from app.models.rating import Rating
 from app.models.password_reset import PasswordReset
-from app.security import hash_password
+from app.security import hash_password, get_current_user
 from app.validators import validate_phone_or_raise
 
 router = APIRouter()
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "change-this-admin-secret")
 
 @router.get("/users/me/{user_id}")
-async def get_user_profile(user_id: int):
+async def get_user_profile(
+    user_id: int,
+    current_user: dict = Depends(get_current_user),
+):
+    if int(current_user["sub"]) != user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Not authorized to access or modify this profile",
+        )
+
     with Session(engine) as session:
         user = session.get(User, user_id)
         if not user:
@@ -39,7 +48,16 @@ async def get_user_profile(user_id: int):
 
 
 @router.put("/users/me/{user_id}")
-async def update_user_profile(user_id: int, request: Request):
+async def update_user_profile(
+    user_id: int,
+    request: Request,
+    current_user: dict = Depends(get_current_user),
+):
+    if int(current_user["sub"]) != user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Not authorized to access or modify this profile",
+        )
     content_type = request.headers.get("content-type", "")
     phone = None
     password = None
