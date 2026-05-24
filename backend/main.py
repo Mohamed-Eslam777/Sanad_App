@@ -1,7 +1,13 @@
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, status
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, status, Request
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from jose import jwt, JWTError
 from app.security import SECRET_KEY, ALGORITHM
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
+from app.limiter import limiter
 
 from contextlib import asynccontextmanager
 import os
@@ -21,7 +27,15 @@ async def lifespan(app: FastAPI):
     init_db()
     yield
 
+
+
 app = FastAPI(title="Sanad API", lifespan=lifespan)
+
+# ── Rate limiting ────────────────────────────────────────────────────────────
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_middleware(SlowAPIMiddleware)
+# ─────────────────────────────────────────────────────────────────────────────
 
 origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:8000").split(",")
 app.add_middleware(
@@ -36,27 +50,49 @@ app.middleware("http")(ban_check_middleware)
 
 
 
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+
 app.include_router(api_router)
 
-@app.websocket("/ws/notifications/{volunteer_id}")
-async def websocket_notifications(websocket: WebSocket, volunteer_id: int, token: str):
+import json
+import asyncio
+
+@app.websocket("/ws/notifications/{user_id}")
+async def websocket_notifications(websocket: WebSocket, user_id: int, token: str):
     await websocket.accept()
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        user_id = payload.get("sub")
-        if user_id is None or int(user_id) != volunteer_id:
+        token_user_id = payload.get("sub")
+        role = payload.get("role")
+        
+        if token_user_id is None or int(token_user_id) != user_id:
             await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
             return
+            
+        if role not in ["volunteer", "individual"]:
+            await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+            return
+            
     except JWTError:
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
         return
 
-    await manager.connect(websocket, volunteer_id, skip_accept=True)
+    await manager.connect(websocket, user_id, skip_accept=True)
     try:
         while True:
-            # Keep connection alive and listen for incoming messages (ping/pong)
-            data = await websocket.receive_text()
-            if data == "ping":
-                await websocket.send_text("pong")
+            # Keep connection alive and listen for incoming messages
+            data_str = await websocket.receive_text()
+            if data_str == "ping":
+                await websocket.send_json({"type": "pong"})
+            else:
+                try:
+                    data = json.loads(data_str)
+                    event_type = data.get("type")
+                    if event_type in ("typing", "message_read"):
+                        receiver_id = data.get("receiver_id")
+                        if receiver_id:
+                            asyncio.create_task(manager.send_personal_message(data, receiver_id))
+                except json.JSONDecodeError:
+                    pass
     except WebSocketDisconnect:
-        manager.disconnect(websocket, volunteer_id)
+        manager.disconnect(websocket, user_id)

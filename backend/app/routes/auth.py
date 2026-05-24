@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Form, HTTPException, UploadFile, File
+from fastapi import APIRouter, Form, HTTPException, UploadFile, File, Request
 from sqlmodel import Session, select
 from sqlalchemy import desc
+import logging
 import os
 import uuid
 import random
@@ -10,6 +11,7 @@ from app.models.user import User
 from app.models.password_reset import PasswordReset
 from app.security import hash_password, verify_password, create_access_token
 from app.validators import validate_phone_or_raise
+from app.limiter import limiter
 
 router = APIRouter()
 
@@ -17,11 +19,20 @@ MAX_UPLOAD_SIZE = 5 * 1024 * 1024  # 5MB
 ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"]
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
+EXTENSION_TO_MIME = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+
 async def validate_and_save_image(file: UploadFile, prefix: str) -> str:
-    if file.content_type not in ALLOWED_IMAGE_TYPES:
+    # Infer content type from extension when the client sends a generic type
+    content_type = file.content_type
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if content_type in (None, "application/octet-stream"):
+        content_type = EXTENSION_TO_MIME.get(ext)
+
+    if content_type not in ALLOWED_IMAGE_TYPES:
         raise HTTPException(status_code=415, detail=f"نوع الملف غير مدعوم لـ {prefix}. يجب أن يكون صورة.")
     
-    ext = os.path.splitext(file.filename)[1].lower() if file.filename else ".jpg"
+    if not ext:
+        ext = ".jpg"
     if ext not in ALLOWED_IMAGE_EXTENSIONS:
         raise HTTPException(status_code=415, detail=f"امتداد الملف غير مسموح به لـ {prefix}.")
         
@@ -47,8 +58,9 @@ async def validate_and_save_image(file: UploadFile, prefix: str) -> str:
         if os.path.exists(filepath):
             os.remove(filepath)
         raise HTTPException(status_code=500, detail=f"فشل حفظ الملفات: {str(e)}")
-        
-    return filepath
+
+    # Normalise to forward slashes so the path is a valid URL segment on all platforms
+    return filepath.replace("\\", "/")
 
 @router.post("/register/")
 async def register(
@@ -123,28 +135,41 @@ async def login(email: str = Form(...), password: str = Form(...)):
             "token_type": "bearer"
         }
 
+# TODO: Replace with Twilio/AWS SNS integration
+async def _send_sms_mock(phone_number: str, message: str) -> bool:
+    """Mock SMS sender — logs the outbound message professionally.
+    Swap this function body for a real provider (Twilio, AWS SNS, etc.)
+    without touching any of the route logic.
+    """
+    logger = logging.getLogger(__name__)
+    logger.info("[SMS] To: %s | Message: %s", phone_number, message)
+    return True
+
+
 @router.post("/auth/forgot-password")
-async def forgot_password(phone_number: str = Form(...)):
+@limiter.limit("3/minute")
+async def forgot_password(request: Request, phone_number: str = Form(...)):
     validate_phone_or_raise(phone_number)
-    
+
     with Session(engine) as session:
         user = session.exec(select(User).where(User.phone == phone_number)).first()
         if not user:
             raise HTTPException(status_code=404, detail="رقم الهاتف غير مسجل")
-        
+
         otp_code = str(random.randint(100000, 999999))
         expires_at = datetime.now() + timedelta(minutes=5)
-        
+
         reset_entry = PasswordReset(phone_number=phone_number, otp_code=otp_code, expires_at=expires_at)
         session.add(reset_entry)
         session.commit()
-        
-        print(f"\n{'='*30}")
-        print(f"SMS SENT TO: {phone_number}")
-        print(f"YOUR SANAD OTP IS: {otp_code}")
-        print(f"{'='*30}\n")
-        
-        return {"status": "success", "message": "تم إرسال رمز التحقق"}
+
+    # Session is committed and closed — safe to dispatch the (mock) SMS.
+    await _send_sms_mock(
+        phone_number,
+        f"رمز التحقق الخاص بك في سند هو: {otp_code} (صالح لمدة 5 دقائق)",
+    )
+
+    return {"status": "success", "message": "تم إرسال رمز التحقق"}
 
 @router.post("/auth/verify-otp")
 async def verify_otp(phone_number: str = Form(...), otp_code: str = Form(...)):
