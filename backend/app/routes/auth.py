@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Form, HTTPException, UploadFile, File, Request
 from sqlmodel import Session, select
 from sqlalchemy import desc
+import asyncio
 import logging
 import os
 import uuid
@@ -30,33 +31,40 @@ async def validate_and_save_image(file: UploadFile, prefix: str) -> str:
 
     if content_type not in ALLOWED_IMAGE_TYPES:
         raise HTTPException(status_code=415, detail=f"نوع الملف غير مدعوم لـ {prefix}. يجب أن يكون صورة.")
-    
+
     if not ext:
         ext = ".jpg"
     if ext not in ALLOWED_IMAGE_EXTENSIONS:
         raise HTTPException(status_code=415, detail=f"امتداد الملف غير مسموح به لـ {prefix}.")
-        
+
     unique_id = str(uuid.uuid4())
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     filename = f"{prefix}_{timestamp}_{unique_id}{ext}"
     filepath = os.path.join("uploads", filename)
-    
+
+    # Read the entire upload into memory (already async) before the blocking write
+    chunks: list[bytes] = []
     size = 0
-    try:
+    while chunk := await file.read(1024 * 1024):
+        size += len(chunk)
+        if size > MAX_UPLOAD_SIZE:
+            raise HTTPException(status_code=413, detail=f"حجم ملف {prefix} يتجاوز 5 ميجابايت")
+        chunks.append(chunk)
+    data = b"".join(chunks)
+
+    # Write to disk off the event loop so we don't block async workers
+    def _write_file() -> None:
         with open(filepath, "wb") as f:
-            while chunk := await file.read(1024 * 1024):
-                size += len(chunk)
-                if size > MAX_UPLOAD_SIZE:
-                    pass # We will remove the file in the finally/except block, or right here
-                    f.close()
-                    os.remove(filepath)
-                    raise HTTPException(status_code=413, detail=f"حجم ملف {prefix} يتجاوز 5 ميجابايت")
-                f.write(chunk)
-    except HTTPException:
-        raise
+            f.write(data)
+
+    try:
+        await asyncio.to_thread(_write_file)
     except Exception as e:
-        if os.path.exists(filepath):
-            os.remove(filepath)
+        # Best-effort cleanup of a partially-created file
+        try:
+            await asyncio.to_thread(os.remove, filepath)
+        except FileNotFoundError:
+            pass
         raise HTTPException(status_code=500, detail=f"فشل حفظ الملفات: {str(e)}")
 
     # Normalise to forward slashes so the path is a valid URL segment on all platforms
@@ -76,37 +84,59 @@ async def register(
         if existing_user:
             raise HTTPException(status_code=400, detail="البريد الإلكتروني مسجل بالفعل")
     
-    os.makedirs("uploads", exist_ok=True)
-    
+    await asyncio.to_thread(os.makedirs, "uploads", exist_ok=True)
+
+    # Track every file written so we can clean up on a DB failure
+    saved_files: list[str] = []
+
     id_path = await validate_and_save_image(id_card, "id_card")
-    
+    saved_files.append(id_path)
+
     try:
         selfie_p = await validate_and_save_image(selfie, "selfie")
+        saved_files.append(selfie_p)
     except Exception as e:
-        if os.path.exists(id_path):
-            os.remove(id_path)
+        # selfie write failed — clean up the id_card file that was already saved
+        for path in saved_files:
+            try:
+                await asyncio.to_thread(os.remove, path)
+            except FileNotFoundError:
+                pass
         raise e
-    
+
     hashed_password = hash_password(password)
 
     new_user = User(
-        name=name, 
-        email=email, 
+        name=name,
+        email=email,
         password=hashed_password,
-        role=role, 
-        phone=phone, 
-        age=age, 
-        gender=gender, 
+        role=role,
+        phone=phone,
+        age=age,
+        gender=gender,
         disability_type=disability_type,
-        id_card_path=id_path, 
+        id_card_path=id_path,
         selfie_path=selfie_p
     )
 
     with Session(engine) as session:
-        session.add(new_user)
-        session.commit()
-        session.refresh(new_user)
-        return {"status": "success", "user_id": new_user.id}
+        try:
+            session.add(new_user)
+            session.commit()
+            session.refresh(new_user)
+            return {"status": "success", "user_id": new_user.id}
+        except Exception as e:
+            # Atomically undo: remove uploaded files, roll back the transaction
+            for path in saved_files:
+                try:
+                    await asyncio.to_thread(os.remove, path)
+                except FileNotFoundError:
+                    pass
+            session.rollback()
+            raise HTTPException(
+                status_code=400,
+                detail="Registration failed, email or phone might already exist."
+            )
 
 
 @router.post("/login/")
