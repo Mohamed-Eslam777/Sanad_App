@@ -84,8 +84,24 @@ import json
 import asyncio
 
 @app.websocket("/ws/notifications/{user_id}")
-async def websocket_notifications(websocket: WebSocket, user_id: int, token: str):
+async def websocket_notifications(websocket: WebSocket, user_id: int):
     await websocket.accept()
+
+    # ── Step 1: receive token as first message (never in URL / logs) ──────────
+    try:
+        auth_message = await asyncio.wait_for(
+            websocket.receive_text(),
+            timeout=10.0,
+        )
+        token = auth_message.strip()
+        if not token:
+            await websocket.close(code=4001, reason="Token required")
+            return
+    except asyncio.TimeoutError:
+        await websocket.close(code=4001, reason="Auth timeout")
+        return
+
+    # ── Step 2: validate token (logic unchanged) ──────────────────────────────
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         token_user_id = payload.get("sub")
