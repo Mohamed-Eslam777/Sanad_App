@@ -6,7 +6,7 @@ from datetime import datetime
 import asyncio
 from app.database import engine
 from app.models.user import User
-from app.models.help_request import HelpRequest
+from app.models.help_request import HelpRequest, HelpRequestStatus
 from app.middleware import _BAN_MESSAGE
 from app.services.notification import notify_volunteers_new_request, notify_individual_volunteer_offered, manager
 from app.security import get_current_user
@@ -39,7 +39,7 @@ async def create_help_request(
             location=location,
             latitude=latitude,
             longitude=longitude,
-            status="pending"
+            status=HelpRequestStatus.PENDING
         )
 
         session.add(new_request)
@@ -76,7 +76,7 @@ async def get_active_requests(
         rows = session.exec(
             select(HelpRequest, IndividualUser)
             .join(IndividualUser, HelpRequest.individual_id == IndividualUser.id)
-            .where(HelpRequest.status == "pending")
+            .where(HelpRequest.status == HelpRequestStatus.PENDING)
             .offset(skip)
             .limit(limit)
         ).all()
@@ -115,8 +115,8 @@ async def get_my_requests(current_user: dict = Depends(get_current_user)):
             .where(HelpRequest.individual_id == user_id)
             .order_by(
                 case(
-                    (HelpRequest.status == "pending", 0),
-                    (HelpRequest.status == "accepted", 1),
+                    (HelpRequest.status == HelpRequestStatus.PENDING, 0),
+                    (HelpRequest.status == HelpRequestStatus.ACCEPTED, 1),
                     else_=2,
                 ),
                 desc(HelpRequest.created_at),
@@ -153,7 +153,7 @@ async def get_my_accepted_requests(current_user: dict = Depends(get_current_user
             .join(IndividualUser, HelpRequest.individual_id == IndividualUser.id)
             .where(
                 HelpRequest.volunteer_id == volunteer_id,
-                HelpRequest.status.in_(["accepted", "confirmed"]),
+                HelpRequest.status.in_([HelpRequestStatus.ACCEPTED, HelpRequestStatus.CONFIRMED]),
             )
         ).all()
 
@@ -190,7 +190,7 @@ async def cancel_help_request(
         if request.individual_id != individual_id:
             raise HTTPException(status_code=403, detail="غير مصرح لك بإلغاء هذا الطلب")
             
-        if request.status not in ["pending", "accepted"]:
+        if request.status not in [HelpRequestStatus.PENDING, HelpRequestStatus.ACCEPTED]:
             raise HTTPException(
                 status_code=400,
                 detail=f"Invalid state transition. Request is currently {request.status}",
@@ -198,13 +198,13 @@ async def cancel_help_request(
             
         cancel_type = "Silent Cancel"
         notified_volunteer_id = None  # track for post-commit WS notification
-        if request.status == "accepted":
+        if request.status == HelpRequestStatus.ACCEPTED:
             cancel_type = "Active Cancel"
             notified_volunteer_id = request.volunteer_id  # capture BEFORE nulling
             request.volunteer_id = None
 
         cancelled_request_id = request.id
-        request.status = "cancelled"
+        request.status = HelpRequestStatus.CANCELLED
         request.updated_at = datetime.now().isoformat()
 
         session.add(request)
@@ -238,7 +238,7 @@ async def volunteer_accept_request(
         request = session.get(HelpRequest, request_id)
         if not request:
             raise HTTPException(status_code=404, detail="الطلب غير موجود")
-        if request.status != "pending":
+        if request.status != HelpRequestStatus.PENDING:
             raise HTTPException(
                 status_code=400,
                 detail=f"Invalid state transition. Request is currently {request.status}",
@@ -252,7 +252,7 @@ async def volunteer_accept_request(
             )
         
         request.volunteer_id = volunteer_id
-        request.status = "accepted"
+        request.status = HelpRequestStatus.ACCEPTED
         request.updated_at = datetime.now().isoformat()
         
         session.add(request)
@@ -289,17 +289,17 @@ async def individual_respond_to_volunteer(
 
         # State machine guard: individual can only respond when a volunteer has
         # offered (status == "accepted"). Prevents double-responses and bypasses.
-        if request.status != "accepted":
+        if request.status != HelpRequestStatus.ACCEPTED:
             raise HTTPException(
                 status_code=400,
                 detail=f"Invalid state transition. Request is currently {request.status}",
             )
         
         if action == "accept":
-            request.status = "confirmed"
+            request.status = HelpRequestStatus.CONFIRMED
         elif action == "reject":
             request.volunteer_id = None
-            request.status = "pending"
+            request.status = HelpRequestStatus.PENDING
         else:
             raise HTTPException(status_code=400, detail="إجراء غير صحيح")
         
@@ -323,13 +323,13 @@ async def complete_request(
 
         # State machine guard: a request can only be completed from "confirmed".
         # Prevents jumping from pending/accepted/cancelled directly to completed.
-        if request.status != "confirmed":
+        if request.status != HelpRequestStatus.CONFIRMED:
             raise HTTPException(
                 status_code=400,
                 detail=f"Invalid state transition. Request is currently {request.status}",
             )
         
-        request.status = "completed"
+        request.status = HelpRequestStatus.COMPLETED
         request.updated_at = datetime.now().isoformat()
         
         session.add(request)
