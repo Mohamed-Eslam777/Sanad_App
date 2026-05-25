@@ -4,12 +4,41 @@ from datetime import datetime
 
 class ConnectionManager:
     """Manages WebSocket connections for real-time notifications"""
+
+    MAX_CONNECTIONS_PER_USER = 3
+    MAX_TOTAL_CONNECTIONS = 1000
     
     def __init__(self):
         self.active_connections: Dict[int, Set[WebSocket]] = {}
     
     async def connect(self, websocket: WebSocket, volunteer_id: int, skip_accept: bool = False):
         """Accept and store a new WebSocket connection"""
+
+        # ── Total connection limit ────────────────────────────────────────────
+        # Guard against server-wide memory exhaustion before doing anything else.
+        total = sum(len(v) for v in self.active_connections.values())
+        if total >= self.MAX_TOTAL_CONNECTIONS:
+            await websocket.close(
+                code=1013,
+                reason="Server at capacity",
+            )
+            print(f"🚫 Connection refused — server at capacity ({total}/{self.MAX_TOTAL_CONNECTIONS})")
+            return
+
+        # ── Per-user connection limit ─────────────────────────────────────────
+        # If the user already holds MAX_CONNECTIONS_PER_USER connections, close
+        # the oldest one (lowest id() value acts as a stable insertion proxy)
+        # before accepting the new one so the cap is always respected.
+        existing: set = self.active_connections.get(volunteer_id, set())
+        if len(existing) >= self.MAX_CONNECTIONS_PER_USER:
+            oldest = min(existing, key=id)
+            await oldest.close(code=1008, reason="Connection limit reached")
+            existing.discard(oldest)
+            print(
+                f"⚠️  Volunteer {volunteer_id} hit the per-user connection limit "
+                f"({self.MAX_CONNECTIONS_PER_USER}). Oldest connection closed."
+            )
+
         if not skip_accept:
             await websocket.accept()
         if volunteer_id not in self.active_connections:
