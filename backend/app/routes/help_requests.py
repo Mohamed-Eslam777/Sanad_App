@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Form, HTTPException, Depends
+from fastapi import APIRouter, Form, HTTPException, Depends, Query
 from sqlmodel import Session, select
 from sqlalchemy import case, desc
 from sqlalchemy.orm import aliased
@@ -65,7 +65,11 @@ async def create_help_request(
 
 
 @router.get("/help-requests/active")
-async def get_active_requests(current_user: dict = Depends(get_current_user)):
+async def get_active_requests(
+    current_user: dict = Depends(get_current_user),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, le=100),
+):
     IndividualUser = aliased(User)
     with Session(engine) as session:
         # Single JOIN query — eliminates N+1 session.get(User, individual_id) calls.
@@ -73,6 +77,8 @@ async def get_active_requests(current_user: dict = Depends(get_current_user)):
             select(HelpRequest, IndividualUser)
             .join(IndividualUser, HelpRequest.individual_id == IndividualUser.id)
             .where(HelpRequest.status == "pending")
+            .offset(skip)
+            .limit(limit)
         ).all()
 
         return [

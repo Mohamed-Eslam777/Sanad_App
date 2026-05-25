@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Form, HTTPException, UploadFile, File, Request, Depends
+from fastapi import APIRouter, Form, HTTPException, UploadFile, File, Request, Depends, Query
 from sqlmodel import Session, select
 import asyncio
 import os
@@ -130,7 +130,12 @@ async def upload_audio(
 
 
 @router.get("/chat/history/{request_id}")
-async def get_chat_history(request_id: int, current_user: dict = Depends(get_current_user)):
+async def get_chat_history(
+    request_id: int,
+    current_user: dict = Depends(get_current_user),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, le=100),
+):
     user_id = int(current_user["sub"])
     try:
         with Session(engine) as session:
@@ -145,6 +150,8 @@ async def get_chat_history(request_id: int, current_user: dict = Depends(get_cur
                 select(ChatMessage)
                 .where(ChatMessage.request_id == request_id)
                 .order_by(ChatMessage.timestamp)
+                .offset(skip)
+                .limit(limit)
             ).all()
 
             result = []
