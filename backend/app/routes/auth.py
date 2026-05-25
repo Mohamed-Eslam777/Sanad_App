@@ -11,7 +11,7 @@ from app.database import get_session, engine
 from app.models.user import User
 from app.models.password_reset import PasswordReset
 from app.security import hash_password, verify_password, create_access_token
-from app.validators import validate_phone_or_raise
+from app.validators import validate_phone_or_raise, validate_password_strength
 from app.limiter import limiter
 from app.services.sms_service import send_otp_sms
 
@@ -79,6 +79,7 @@ async def register(
     id_card: UploadFile = File(...), selfie: UploadFile = File(...)
 ):
     validate_phone_or_raise(phone)
+    validate_password_strength(password)
     
     with Session(engine) as session:
         existing_user = session.exec(select(User).where(User.email == email)).first()
@@ -225,6 +226,7 @@ async def reset_password(
     otp_code: str = Form(...), 
     new_password: str = Form(...)
 ):
+    validate_password_strength(new_password)
     with Session(engine) as session:
         reset_entry = session.exec(
             select(PasswordReset)
