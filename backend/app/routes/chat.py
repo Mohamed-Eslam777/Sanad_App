@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Form, HTTPException, UploadFile, File, Request, Depends
 from sqlmodel import Session, select
+import asyncio
 import os
 import uuid
 from datetime import datetime
 from typing import Optional
-from app.database import engine
+from app.database import engine, get_session
 from app.models.user import User
 from app.models.help_request import HelpRequest
 from app.models.chat_message import ChatMessage
@@ -180,7 +181,6 @@ async def mark_message_read(message_id: int):
         session.add(message)
         session.commit()
         
-        import asyncio
         from app.services.notification import manager
         asyncio.create_task(manager.send_personal_message(
             {"type": "message_read", "message_id": message_id},
@@ -188,3 +188,38 @@ async def mark_message_read(message_id: int):
         ))
         
         return {"status": "success"}
+
+
+@router.delete("/chat/messages/{message_id}")
+async def delete_message(
+    message_id: int,
+    current_user: dict = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    message = session.get(ChatMessage, message_id)
+    if not message:
+        raise HTTPException(status_code=404, detail="الرسالة غير موجودة")
+
+    # Security: only the sender may delete their own message
+    if int(current_user["sub"]) != message.sender_id:
+        raise HTTPException(status_code=403, detail="غير مصرح لك بحذف هذه الرسالة")
+
+    # Capture the audio URL before the row is gone
+    audio_path = message.audio_url
+
+    session.delete(message)
+    session.commit()
+
+    # Bug #17 fix: clean up the orphaned audio file from disk
+    if audio_path:
+        # audio_url is stored as a full URL (e.g. http://host/uploads/audio/file.m4a)
+        # Extract just the filename and reconstruct the local relative path.
+        filename = os.path.basename(audio_path.rstrip("/"))
+        physical_path = os.path.join("uploads", "audio", filename)
+        try:
+            await asyncio.to_thread(os.remove, physical_path)
+        except OSError:
+            # File already gone or never existed — not a fatal error
+            pass
+
+    return {"status": "success", "message": "تم حذف الرسالة بنجاح"}
