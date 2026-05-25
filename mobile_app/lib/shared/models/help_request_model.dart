@@ -103,6 +103,10 @@ class IndividualInfo {
       id: id,
       name: name,
       phone: phone,
+      email: '',
+      age: '',
+      gender: '',
+      isActive: true,
       role: 'needy',
       selfiePath: selfiePath,
     );
@@ -146,6 +150,10 @@ class VolunteerInfo {
       id: id,
       name: name,
       phone: phone,
+      email: '',
+      age: '',
+      gender: '',
+      isActive: true,
       role: 'volunteer',
       selfiePath: selfiePath,
     );

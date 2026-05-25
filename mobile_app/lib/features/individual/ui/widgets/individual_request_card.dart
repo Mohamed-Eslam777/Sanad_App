@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:mobile_app/core/config/api_constants.dart';
+
 import 'package:mobile_app/core/di/locator.dart';
 import 'package:mobile_app/shared/widgets/user_avatar.dart';
 import 'package:mobile_app/features/chat/data/repositories/chat_repository.dart';

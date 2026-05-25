@@ -49,7 +49,7 @@ class UserAvatar extends StatelessWidget {
           width: radius * 2,
           height: radius * 2,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _fallbackIcon(cs, effectiveIconSize),
+          errorBuilder: (_, _, _) => _fallbackIcon(cs, effectiveIconSize),
           loadingBuilder: (context, child, loadingProgress) {
             if (loadingProgress == null) return child;
             return SizedBox(

@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:mobile_app/core/config/api_constants.dart';
+
 import 'package:mobile_app/core/services/location_service.dart';
 import 'package:mobile_app/core/services/map_command_listener.dart';
 import 'package:mobile_app/core/services/sanad_assistant_service.dart';
