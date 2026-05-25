@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Header
 from sqlmodel import Session, select
 from typing import Optional
+import asyncio
 import os
 import uuid
 from datetime import datetime
@@ -12,6 +13,7 @@ from app.models.rating import Rating
 from app.models.password_reset import PasswordReset
 from app.security import hash_password, get_current_user
 from app.validators import validate_phone_or_raise
+from app.services.notification import manager
 
 router = APIRouter()
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "change-this-admin-secret")
@@ -206,31 +208,44 @@ async def delete_user(
         user = session.get(User, user_id)
         if not user:
             raise HTTPException(status_code=404, detail="المستخدم غير موجود")
-            
+
         is_admin = (x_admin_secret == ADMIN_SECRET)
         if not is_admin and requester_id != user_id:
             raise HTTPException(status_code=403, detail="غير مصرح: لا يمكنك حذف حساب مستخدم آخر")
-            
-        resets = session.exec(select(PasswordReset).where(PasswordReset.phone_number == user.phone)).all()
-        for r in resets: session.delete(r)
-            
-        chats = session.exec(select(ChatMessage).where((ChatMessage.sender_id == user_id) | (ChatMessage.receiver_id == user_id))).all()
-        for c in chats: session.delete(c)
-            
-        ratings = session.exec(select(Rating).where((Rating.volunteer_id == user_id) | (Rating.individual_id == user_id))).all()
-        for r in ratings: session.delete(r)
-            
-        if user.role == "needy":
-            requests = session.exec(select(HelpRequest).where(HelpRequest.individual_id == user_id)).all()
-            for req in requests: session.delete(req)
-        elif user.role == "volunteer":
-            requests = session.exec(select(HelpRequest).where(HelpRequest.volunteer_id == user_id)).all()
-            for req in requests:
-                req.volunteer_id = None
+
+        # Bug #19 — revert any accepted requests this volunteer owns before deletion
+        if user.role == "volunteer":
+            accepted_requests = session.exec(
+                select(HelpRequest).where(
+                    HelpRequest.volunteer_id == user_id,
+                    HelpRequest.status == "accepted"
+                )
+            ).all()
+
+            for req in accepted_requests:
                 req.status = "pending"
+                req.volunteer_id = None
                 req.updated_at = datetime.now().isoformat()
                 session.add(req)
-                
+
+                # Notify the individual that their request was returned to pending
+                notification = {
+                    "type": "request_returned_to_pending",
+                    "request_id": req.id,
+                    "title": "طلبك عاد للانتظار",
+                    "body": "تم إلغاء المتطوع المعين لطلبك، وقد أُعيد طلبك إلى قائمة الانتظار.",
+                    "timestamp": datetime.now().isoformat(),
+                }
+                asyncio.create_task(
+                    manager.send_personal_message(notification, req.individual_id)
+                )
+
+            # Commit the status reversions before the user row is deleted so
+            # the DB cascade on volunteer_id (SET NULL) doesn't race with us.
+            session.commit()
+
+        # PostgreSQL CASCADE rules now handle deleting ChatMessage, Rating,
+        # HelpRequest (for needy users), and PasswordReset automatically.
         session.delete(user)
         session.commit()
         return {"status": "success", "message": "تم حذف الحساب وجميع البيانات المتعلقة بنجاح"}

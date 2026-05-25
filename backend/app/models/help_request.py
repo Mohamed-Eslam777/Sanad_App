@@ -1,10 +1,16 @@
 from sqlmodel import SQLModel, Field
+from sqlalchemy import Column, Integer, ForeignKey
 from datetime import datetime
 
 class HelpRequest(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
-    individual_id: int = Field(foreign_key="user.id")
-    volunteer_id: int | None = Field(default=None, index=True)
+    individual_id: int = Field(
+        sa_column=Column(Integer, ForeignKey("user.id", ondelete="CASCADE"), nullable=False)
+    )
+    volunteer_id: int | None = Field(
+        default=None,
+        sa_column=Column(Integer, ForeignKey("user.id", ondelete="SET NULL"), nullable=True, index=True),
+    )
     request_type: str
     description: str
     location: str
