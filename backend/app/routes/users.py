@@ -92,21 +92,32 @@ async def update_user_profile(
             user.password = hash_password(password)
         
         if selfie and getattr(selfie, "filename", None):
-            os.makedirs("uploads", exist_ok=True)
+            # Capture old path BEFORE any writes so we can clean it up afterward
+            old_selfie_path = user.selfie_path
+
+            await asyncio.to_thread(os.makedirs, "uploads", exist_ok=True)
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             unique_id = str(uuid.uuid4())[:8]
             selfie_ext = os.path.splitext(selfie.filename)[1] if selfie.filename else ".jpg"
             selfie_filename = f"selfie_{timestamp}_{unique_id}{selfie_ext}"
             selfie_path = f"uploads/{selfie_filename}"
-            
+
+            # Write new file off the event loop (non-blocking)
+            data = await selfie.read()
             try:
-                if user.selfie_path and os.path.exists(user.selfie_path):
-                    os.remove(user.selfie_path)
-                with open(selfie_path, "wb") as f:
-                    f.write(await selfie.read())
-                user.selfie_path = selfie_path
+                await asyncio.to_thread(open(selfie_path, "wb").write, data)
             except Exception as e:
                 raise HTTPException(status_code=500, detail=f"فشل حفظ الصورة: {str(e)}")
+
+            user.selfie_path = selfie_path
+
+            # Bug #14 fix: delete the old file only after the new one is safely on disk
+            if old_selfie_path:
+                try:
+                    await asyncio.to_thread(os.remove, old_selfie_path)
+                except OSError:
+                    # File already missing or unreadable — not a fatal error
+                    pass
         
         session.add(user)
         session.commit()
