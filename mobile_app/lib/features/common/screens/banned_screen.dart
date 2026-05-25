@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mobile_app/core/navigation/app_router.dart';
 import 'package:mobile_app/l10n/generated/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:mobile_app/features/auth/ui/screens/login_screen.dart';
 
 class BannedScreen extends StatelessWidget {
   const BannedScreen({super.key});
@@ -84,11 +85,7 @@ class BannedScreen extends StatelessWidget {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                     ),
                     onPressed: () {
-                      Navigator.pushAndRemoveUntil(
-                        context,
-                        MaterialPageRoute(builder: (_) => const LoginScreen()),
-                        (route) => false,
-                      );
+                      context.go(AppRouter.login);
                     },
                     child: Text(
                       AppLocalizations.of(context)!.backToLogin,

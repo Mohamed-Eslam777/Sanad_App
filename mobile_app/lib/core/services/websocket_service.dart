@@ -23,6 +23,9 @@ class WebSocketService {
   int? _volunteerId;
   final _statusController = StreamController<WebSocketConnectionStatus>.broadcast();
   
+  final _messageController = StreamController<Map<String, dynamic>>.broadcast();
+  Stream<Map<String, dynamic>> get messageStream => _messageController.stream;
+  
   WebSocketConnectionStatus _status = WebSocketConnectionStatus.disconnected;
   WebSocketConnectionStatus get status => _status;
   Stream<WebSocketConnectionStatus> get statusStream => _statusController.stream;
@@ -110,41 +113,59 @@ class WebSocketService {
 
   /// Handle incoming messages
   void _onMessage(dynamic message) {
+    // ── Guard: non-JSON frames (e.g. raw "pong" string) ────────────────
+    final Map<String, dynamic> data;
     try {
-      final data = json.decode(message);
-      debugPrint('📨 WebSocket message received: ${data['type']}');
-
-      // Handle different message types
-      switch (data['type']) {
-        case 'connection_established':
-          debugPrint('✅ Connection established: ${data['message']}');
-          break;
-
-        case 'pong':
-          // Heartbeat response
-          break;
-
-        case 'new_help_request':
-          _handleNewHelpRequest(data);
-          break;
-
-        case 'request_accepted':
-          _handleRequestAccepted(data);
-          break;
-
-        case 'volunteer_offered':
-          _handleVolunteerOffered(data);
-          break;
-
-        default:
-          debugPrint('⚠️ Unknown message type: ${data['type']}');
-      }
-
-      // Notify callback
-      onMessageReceived?.call(data);
-    } catch (e) {
-      debugPrint('❌ Error parsing WebSocket message: $e');
+      data = json.decode(message) as Map<String, dynamic>;
+    } on FormatException {
+      // Raw string frame — silently ignore
+      return;
     }
+
+    final type = data['type'] ?? data['event'];
+    debugPrint('📨 WebSocket message received: $type');
+
+    // Handle different message types
+    switch (type) {
+      case 'connection_established':
+        debugPrint('✅ Connection established: ${data['message']}');
+        break;
+
+      case 'pong':
+        // Heartbeat response — no action needed
+        break;
+
+      case 'new_help_request':
+        _handleNewHelpRequest(data);
+        break;
+
+      case 'request_accepted':
+        _handleRequestAccepted(data);
+        break;
+
+      case 'volunteer_offered':
+        _handleVolunteerOffered(data);
+        break;
+
+      case 'new_chat_message':
+        debugPrint('💬 New chat message received');
+        break;
+
+      case 'typing':
+        debugPrint('✍️ User is typing...');
+        break;
+
+      case 'message_read':
+        debugPrint('👀 Message read receipt received');
+        break;
+
+      default:
+        debugPrint('⚠️ Unknown message type: $type');
+    }
+
+    // Notify callback
+    onMessageReceived?.call(data);
+    _messageController.add(data);
   }
 
   /// Handle new help request notification

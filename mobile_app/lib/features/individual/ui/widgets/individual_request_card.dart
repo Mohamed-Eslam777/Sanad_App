@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile_app/core/config/api_constants.dart';
 import 'package:mobile_app/core/di/locator.dart';
+import 'package:mobile_app/shared/widgets/user_avatar.dart';
 import 'package:mobile_app/features/chat/data/repositories/chat_repository.dart';
 import 'package:mobile_app/features/chat/logic/cubit/chat_cubit.dart';
 import 'package:mobile_app/features/chat/ui/screens/chat_screen.dart';
@@ -195,15 +196,9 @@ class IndividualRequestCard extends StatelessWidget {
                       },
                       child: Row(
                         children: [
-                          CircleAvatar(
+                          UserAvatar(
+                            selfiePath: request.volunteer!.selfiePath,
                             radius: 25,
-                            backgroundColor: Colors.blue.withValues(alpha: 0.1),
-                            backgroundImage: request.volunteer!.selfiePath != null
-                                ? NetworkImage(ApiConstants.getUploadedFileUrl(request.volunteer!.selfiePath!))
-                                : null,
-                            child: request.volunteer!.selfiePath == null
-                                ? const Icon(Icons.person, size: 25, color: Colors.blue)
-                                : null,
                           ),
                           const SizedBox(width: 12),
                           Expanded(

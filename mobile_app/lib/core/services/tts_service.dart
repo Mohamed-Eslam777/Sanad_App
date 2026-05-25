@@ -22,16 +22,47 @@ class TtsService {
     if (!value) _instance._player.stop();
   }
 
+  // ── Debounce / re-entrancy guards ────────────────────────────────────
+  bool _isSpeaking = false;
+  String? _lastSpokenText;
+  DateTime? _lastSpokeAt;
+  static const _debounceDuration = Duration(seconds: 2);
+
   /// Speaks [text] and awaits full playback.
-  /// Silently returns if voice is globally disabled.
+  /// Silently returns if voice is globally disabled, the API key is a
+  /// placeholder, or the same text was spoken within the debounce window.
   Future<void> speak(String text) async {
     if (!_globalEnabled) return;
     if (text.trim().isEmpty) return;
 
+    // ── Guard: invalid / placeholder API key ────────────────────────────
+    final apiKey = AppConfig.googleMapsApiKey;
+    if (apiKey.isEmpty || apiKey.contains('your_google')) {
+      if (kDebugMode) {
+        debugPrint('⚠️ TTS skipped — API key is missing or placeholder');
+      }
+      return;
+    }
+
+    // ── Guard: debounce duplicate text ──────────────────────────────────
+    final now = DateTime.now();
+    if (_lastSpokenText == text.trim() &&
+        _lastSpokeAt != null &&
+        now.difference(_lastSpokeAt!) < _debounceDuration) {
+      return;
+    }
+
+    // ── Guard: already speaking ─────────────────────────────────────────
+    if (_isSpeaking) return;
+
+    _isSpeaking = true;
+    _lastSpokenText = text.trim();
+    _lastSpokeAt = now;
+
     try {
       final uri = Uri.parse(
         'https://texttospeech.googleapis.com/v1/text:synthesize'
-        '?key=${AppConfig.googleMapsApiKey}',
+        '?key=$apiKey',
       );
 
       final response = await http.post(
@@ -41,7 +72,6 @@ class TtsService {
           'input': {'text': text},
           'voice': {
             'languageCode': 'ar-XA',
-            'name': 'ar-XA-Wavenet-B',
             'ssmlGender': 'MALE',
           },
           'audioConfig': {'audioEncoding': 'MP3'},
@@ -51,7 +81,7 @@ class TtsService {
       // Re-check after async gap
       if (!_globalEnabled) return;
       if (response.statusCode != 200) {
-        if (kDebugMode) print('❌ TTS HTTP error: ${response.statusCode}');
+        if (kDebugMode) debugPrint('❌ TTS HTTP error: ${response.statusCode}');
         return;
       }
 
@@ -79,7 +109,9 @@ class TtsService {
                s.processingState == ProcessingState.idle,
       );
     } catch (e) {
-      if (kDebugMode) print('❌ TTS error: $e');
+      if (kDebugMode) debugPrint('❌ TTS error: $e');
+    } finally {
+      _isSpeaking = false;
     }
   }
 

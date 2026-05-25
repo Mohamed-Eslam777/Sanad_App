@@ -29,43 +29,37 @@ class SanadApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => VoiceProvider()),
       ],
-      child: MultiBlocProvider(
-        providers: const [
-          // ── Register global Cubits/Blocs here as features migrate ──
-          // BlocProvider<AuthCubit>(create: (_) => locator<AuthCubit>()),
-        ],
-        child: Builder(
-          builder: (context) {
-            final localeProvider = context.watch<LocaleProvider>();
-            final themeProvider = context.watch<ThemeProvider>();
+      child: Builder(
+        builder: (context) {
+          final localeProvider = context.watch<LocaleProvider>();
+          final themeProvider = context.watch<ThemeProvider>();
 
-            return MaterialApp.router(
-              title: 'Sanad',
-              debugShowCheckedModeBanner: false,
+          return MaterialApp.router(
+            title: 'Sanad',
+            debugShowCheckedModeBanner: false,
 
-              // ── Theme ───────────────────────────────────────────────
-              theme: AppTheme.lightTheme,
-              darkTheme: AppTheme.darkTheme,
-              themeMode: themeProvider.themeMode,
+            // ── Theme ───────────────────────────────────────────────
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: themeProvider.themeMode,
 
-              // ── Locale ──────────────────────────────────────────────
-              locale: localeProvider.locale,
-              localizationsDelegates: const [
-                AppLocalizations.delegate,
-                GlobalMaterialLocalizations.delegate,
-                GlobalWidgetsLocalizations.delegate,
-                GlobalCupertinoLocalizations.delegate,
-              ],
-              supportedLocales: const [
-                Locale('en'),
-                Locale('ar'),
-              ],
+            // ── Locale ──────────────────────────────────────────────
+            locale: localeProvider.locale,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: const [
+              Locale('en'),
+              Locale('ar'),
+            ],
 
-              // ── Routing ─────────────────────────────────────────────
-              routerConfig: AppRouter.router,
-            );
-          },
-        ),
+            // ── Routing ─────────────────────────────────────────────
+            routerConfig: AppRouter.router,
+          );
+        },
       ),
     );
   }

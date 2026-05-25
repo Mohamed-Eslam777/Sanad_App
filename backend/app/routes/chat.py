@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Form, HTTPException, UploadFile, File, Request, Depends, Query
 from sqlmodel import Session, select
+from sqlalchemy.orm import aliased
 import asyncio
 import os
 import uuid
@@ -146,29 +147,29 @@ async def get_chat_history(
             if user_id not in [request.individual_id, request.volunteer_id]:
                 raise HTTPException(status_code=403, detail="غير مصرح لك بعرض هذه المحادثة")
 
-            messages = session.exec(
-                select(ChatMessage)
+            SenderUser = aliased(User)
+            rows = session.exec(
+                select(ChatMessage, SenderUser)
+                .join(SenderUser, ChatMessage.sender_id == SenderUser.id)
                 .where(ChatMessage.request_id == request_id)
                 .order_by(ChatMessage.timestamp)
                 .offset(skip)
                 .limit(limit)
             ).all()
 
-            result = []
-            for msg in messages:
-                sender = session.get(User, msg.sender_id)
-                result.append({
+            return [
+                {
                     "id": msg.id,
                     "sender_id": msg.sender_id,
-                    "sender_name": sender.name if sender else "Unknown",
+                    "sender_name": sender.name,
                     "receiver_id": msg.receiver_id,
                     "message": msg.message,
                     "audio_url": getattr(msg, "audio_url", None),
                     "timestamp": msg.timestamp,
                     "is_read": msg.is_read,
-                })
-
-            return result
+                }
+                for msg, sender in rows
+            ]
 
     except HTTPException:
         raise

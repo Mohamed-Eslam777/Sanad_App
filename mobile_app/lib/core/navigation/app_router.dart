@@ -10,6 +10,7 @@ import 'package:mobile_app/features/auth/logic/cubit/register_cubit.dart';
 import 'package:mobile_app/features/auth/ui/screens/home_screen.dart';
 import 'package:mobile_app/features/auth/ui/screens/login_screen.dart';
 import 'package:mobile_app/features/auth/ui/screens/register_screen.dart';
+import 'package:mobile_app/features/common/screens/banned_screen.dart';
 import 'package:mobile_app/features/individual/ui/screens/individual_dashboard.dart';
 import 'package:mobile_app/features/individual/logic/cubit/individual_dashboard_cubit.dart';
 import 'package:mobile_app/features/individual/data/repositories/individual_repository.dart';
@@ -33,6 +34,7 @@ class AppRouter {
   static const String login = '/login';
   static const String register = '/register';
   static const String visuallyImpaired = '/visually-impaired';
+  static const String banned = '/banned';
 
   // ── Router instance ─────────────────────────────────────────────────────
 
@@ -73,6 +75,12 @@ class AppRouter {
           create: (_) => locator<AccessibilityCubit>(),
           child: const VisuallyImpairedScreen(),
         ),
+      ),
+      GoRoute(
+        path: banned,
+        name: 'banned',
+        builder: (BuildContext context, GoRouterState state) =>
+            const BannedScreen(),
       ),
 
       // ──────────────────────────────────────────────────────────────────

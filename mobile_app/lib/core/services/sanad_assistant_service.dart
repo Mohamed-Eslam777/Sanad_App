@@ -105,6 +105,14 @@ class SanadAssistantService {
 
   /// Synthesize Arabic text and play it immediately
   Future<void> speak(String text) async {
+    // ── Guard: invalid / placeholder API key ────────────────────────────
+    if (_apiKey.isEmpty || _apiKey.contains('your_google')) {
+      if (kDebugMode) {
+        debugPrint('⚠️ SanadAssistant TTS skipped — API key is missing or placeholder');
+      }
+      return;
+    }
+
     try {
       final uri = Uri.parse(
           'https://texttospeech.googleapis.com/v1/text:synthesize?key=$_apiKey');
@@ -119,7 +127,6 @@ class SanadAssistantService {
           'input': {'text': text},
           'voice': {
             'languageCode': _ttsLanguage,   // ar-EG — Egyptian Arabic dialect hint
-            'name': 'ar-XA-Wavenet-D',      // female Wavenet — empathetic & approachable
             'ssmlGender': 'FEMALE',
           },
           'audioConfig': {
@@ -129,11 +136,11 @@ class SanadAssistantService {
             'volumeGainDb': _ttsVolume == 1.0 ? 0.0 : (_ttsVolume - 1.0) * 6,
           },
         }),
-      );
+      ).timeout(const Duration(seconds: 10));
 
       if (kDebugMode) {
-        print('🔊 TTS status: ${response.statusCode}');
-        if (response.statusCode != 200) print('❌ TTS error: ${response.body}');
+        debugPrint('🔊 TTS status: ${response.statusCode}');
+        if (response.statusCode != 200) debugPrint('❌ TTS error: ${response.body}');
       }
       if (response.statusCode != 200) return;
 
@@ -157,7 +164,7 @@ class SanadAssistantService {
 
       await _player.play();
     } catch (e) {
-      if (kDebugMode) print('❌ TTS playback error: $e');
+      if (kDebugMode) debugPrint('❌ TTS playback error: $e');
     }
   }
 

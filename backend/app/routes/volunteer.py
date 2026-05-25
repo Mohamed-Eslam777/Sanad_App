@@ -36,3 +36,43 @@ async def get_volunteer_stats(
         "completed_count": completed_count,
         "total_incoming": total_incoming
     }
+
+
+@router.get("/volunteer/stats/{volunteer_id}")
+async def get_volunteer_stats_by_id(
+    volunteer_id: int,
+    session: Session = Depends(get_session),
+):
+    """Public-facing stats lookup by volunteer ID."""
+    volunteer = session.get(User, volunteer_id)
+    if not volunteer:
+        raise HTTPException(status_code=404, detail="المتطوع غير موجود")
+    if volunteer.role != "volunteer":
+        raise HTTPException(status_code=403, detail="هذا المستخدم ليس متطوعاً")
+
+    completed_count = session.exec(
+        select(func.count(HelpRequest.id)).where(
+            HelpRequest.volunteer_id == volunteer_id,
+            HelpRequest.status == "completed"
+        )
+    ).one()
+
+    active_count = session.exec(
+        select(func.count(HelpRequest.id)).where(
+            HelpRequest.volunteer_id == volunteer_id,
+            HelpRequest.status == "active"
+        )
+    ).one()
+
+    # Compute average rating if Rating model is available
+    from app.models.rating import Rating
+    ratings = session.exec(
+        select(Rating.rating).where(Rating.volunteer_id == volunteer_id)
+    ).all()
+    avg_rating = round(sum(ratings) / len(ratings), 2) if ratings else 5.0
+
+    return {
+        "completed_requests": completed_count,
+        "active_requests": active_count,
+        "rating": avg_rating,
+    }

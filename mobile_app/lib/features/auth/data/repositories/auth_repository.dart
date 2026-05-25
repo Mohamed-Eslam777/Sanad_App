@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -30,6 +31,16 @@ class AuthResult<T> {
 /// Consumed by [LoginCubit], [RegisterCubit], and [ForgotPasswordCubit].
 /// No [BuildContext] dependency — pure data layer.
 class AuthRepository {
+  static MediaType _resolveMediaType(String ext) {
+    const map = {
+      'jpg': 'jpeg',
+      'jpeg': 'jpeg',
+      'png': 'png',
+      'webp': 'webp',
+    };
+    return MediaType('image', map[ext] ?? 'jpeg');
+  }
+
   // ── Login ───────────────────────────────────────────────────────────────
 
   /// Logs in with [email] and [password].
@@ -100,15 +111,20 @@ class AuthRepository {
       request.fields['gender'] = gender;
       request.fields['disability_type'] = disabilityType;
 
+      final idCardExt = idCardImage.name.split('.').last.toLowerCase();
+      final selfieExt = selfieImage.name.split('.').last.toLowerCase();
+
       request.files.add(http.MultipartFile.fromBytes(
         'id_card',
         await idCardImage.readAsBytes(),
-        filename: 'id_card.jpg',
+        filename: 'id_card.$idCardExt',
+        contentType: _resolveMediaType(idCardExt),
       ));
       request.files.add(http.MultipartFile.fromBytes(
         'selfie',
         await selfieImage.readAsBytes(),
-        filename: 'selfie.jpg',
+        filename: 'selfie.$selfieExt',
+        contentType: _resolveMediaType(selfieExt),
       ));
 
       final response = await request.send();

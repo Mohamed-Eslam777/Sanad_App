@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Form, HTTPException, UploadFile, File, Request
-from sqlmodel import Session, select
+from sqlmodel import Session, select, delete
 from sqlalchemy import desc
 import asyncio
 import logging
@@ -13,6 +13,7 @@ from app.models.password_reset import PasswordReset
 from app.security import hash_password, verify_password, create_access_token
 from app.validators import validate_phone_or_raise
 from app.limiter import limiter
+from app.services.sms_service import send_otp_sms
 
 router = APIRouter()
 
@@ -165,16 +166,6 @@ async def login(email: str = Form(...), password: str = Form(...)):
             "token_type": "bearer"
         }
 
-# TODO: Replace with Twilio/AWS SNS integration
-async def _send_sms_mock(phone_number: str, message: str) -> bool:
-    """Mock SMS sender — logs the outbound message professionally.
-    Swap this function body for a real provider (Twilio, AWS SNS, etc.)
-    without touching any of the route logic.
-    """
-    logger = logging.getLogger(__name__)
-    logger.info("[SMS] To: %s | Message: %s", phone_number, message)
-    return True
-
 
 @router.post("/auth/forgot-password")
 @limiter.limit("3/minute")
@@ -186,6 +177,13 @@ async def forgot_password(request: Request, phone_number: str = Form(...)):
         if not user:
             raise HTTPException(status_code=404, detail="رقم الهاتف غير مسجل")
 
+        # Delete expired OTPs for this phone before creating new one
+        expired_stmt = delete(PasswordReset).where(
+            PasswordReset.phone_number == phone_number,
+            PasswordReset.expires_at < datetime.utcnow()
+        )
+        session.exec(expired_stmt)
+
         otp_code = str(random.randint(100000, 999999))
         expires_at = datetime.now() + timedelta(minutes=5)
 
@@ -193,11 +191,13 @@ async def forgot_password(request: Request, phone_number: str = Form(...)):
         session.add(reset_entry)
         session.commit()
 
-    # Session is committed and closed — safe to dispatch the (mock) SMS.
-    await _send_sms_mock(
-        phone_number,
-        f"رمز التحقق الخاص بك في سند هو: {otp_code} (صالح لمدة 5 دقائق)",
-    )
+    # Session is committed and closed — safe to dispatch the SMS.
+    sms_sent = send_otp_sms(phone_number, otp_code)
+    if not sms_sent:
+        raise HTTPException(
+            status_code=503,
+            detail="Failed to send OTP. Please try again."
+        )
 
     return {"status": "success", "message": "تم إرسال رمز التحقق"}
 
@@ -245,7 +245,13 @@ async def reset_password(
             
         user.password = hash_password(new_password)
         session.add(user)
-        session.delete(reset_entry)
+        session.commit()
+        
+        # Delete all OTPs for this phone after successful verification
+        cleanup_stmt = delete(PasswordReset).where(
+            PasswordReset.phone_number == phone_number
+        )
+        session.exec(cleanup_stmt)
         session.commit()
         
         return {"status": "success", "message": "تم تغيير كلمة المرور بنجاح"}

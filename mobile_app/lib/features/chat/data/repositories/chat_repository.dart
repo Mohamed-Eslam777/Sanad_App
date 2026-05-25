@@ -32,7 +32,6 @@ class ChatRepository {
   /// Retrieves the full chat history for a given [requestId] and [userId].
   Future<ChatResult<List<ChatMessage>>> fetchMessages({
     required int requestId,
-    required int userId,
   }) async {
     try {
       final response = await ApiClient().get(
@@ -59,7 +58,6 @@ class ChatRepository {
   /// Returns the server-assigned audio URL on success.
   Future<ChatResult<String>> uploadAudio({
     required String audioFilePath,
-    required int senderId,
   }) async {
     try {
       final uploadReq = http.MultipartRequest(
@@ -117,7 +115,6 @@ class ChatRepository {
   /// on native after completion.
   Future<ChatResult<void>> sendMessage({
     required int requestId,
-    required int senderId,
     required int receiverId,
     String text = '',
     String? audioFilePath,
@@ -133,7 +130,6 @@ class ChatRepository {
       if (audioFilePath != null && audioFilePath.isNotEmpty) {
         final uploadResult = await uploadAudio(
           audioFilePath: audioFilePath,
-          senderId: senderId,
         );
 
         if (!uploadResult.isSuccess) {

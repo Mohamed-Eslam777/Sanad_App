@@ -84,12 +84,16 @@ class ChatBubble extends StatelessWidget {
                       audioUrl: message.audioUrl!,
                       isMe: isMe,
                       timestamp: _formatTime(message.timestamp),
-                      isPending: message.isPending)
+                      isPending: message.isPending,
+                      isRead: message.isRead,
+                    )
                   : ChatTextBubble(
                       message: message.message,
                       isMe: isMe,
                       timestamp: _formatTime(message.timestamp),
-                      isPending: message.isPending),
+                      isPending: message.isPending,
+                      isRead: message.isRead,
+                    ),
             ),
           ),
           if (isMe) const SizedBox(width: 8),
@@ -108,6 +112,7 @@ class ChatTextBubble extends StatelessWidget {
   final bool isMe;
   final String timestamp;
   final bool isPending;
+  final bool isRead;
 
   const ChatTextBubble({
     super.key,
@@ -115,6 +120,7 @@ class ChatTextBubble extends StatelessWidget {
     required this.isMe,
     required this.timestamp,
     this.isPending = false,
+    this.isRead = false,
   });
 
   @override
@@ -151,6 +157,13 @@ class ChatTextBubble extends StatelessWidget {
                     ? Colors.white70
                     : cs.onSurface.withValues(alpha: 0.5),
               ),
+            ] else if (isMe) ...[
+              const SizedBox(width: 4),
+              Icon(
+                isRead ? Icons.done_all : Icons.check,
+                size: 14,
+                color: isRead ? Colors.blue[300] : Colors.white70,
+              ),
             ],
           ],
         ),
@@ -168,6 +181,7 @@ class ChatAudioBubble extends StatefulWidget {
   final bool isMe;
   final String timestamp;
   final bool isPending;
+  final bool isRead;
 
   const ChatAudioBubble({
     super.key,
@@ -175,6 +189,7 @@ class ChatAudioBubble extends StatefulWidget {
     required this.isMe,
     required this.timestamp,
     this.isPending = false,
+    this.isRead = false,
   });
 
   @override
@@ -323,6 +338,13 @@ class _ChatAudioBubbleState extends State<ChatAudioBubble> {
                 Icons.access_time,
                 size: 14,
                 color: textColor,
+              ),
+            ] else if (widget.isMe) ...[
+              const SizedBox(width: 4),
+              Icon(
+                widget.isRead ? Icons.done_all : Icons.check,
+                size: 14,
+                color: widget.isRead ? Colors.blue[300] : textColor,
               ),
             ],
           ],

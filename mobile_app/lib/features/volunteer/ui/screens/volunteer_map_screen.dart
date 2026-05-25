@@ -8,6 +8,7 @@ import 'package:mobile_app/core/config/api_constants.dart';
 import 'package:mobile_app/core/services/location_service.dart';
 import 'package:mobile_app/core/services/map_command_listener.dart';
 import 'package:mobile_app/core/services/sanad_assistant_service.dart';
+import 'package:mobile_app/shared/widgets/user_avatar.dart';
 import 'package:mobile_app/features/volunteer/logic/cubit/volunteer_map_cubit.dart';
 import 'package:mobile_app/features/volunteer/logic/cubit/volunteer_map_state.dart';
 import 'package:mobile_app/shared/models/help_request_model.dart';
@@ -206,15 +207,9 @@ class _VolunteerMapScreenState extends State<VolunteerMapScreen> {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  CircleAvatar(
+                  UserAvatar(
+                    selfiePath: req.individual?.selfiePath,
                     radius: 28,
-                    backgroundColor: cs.primary.withValues(alpha: 0.1),
-                    backgroundImage: req.individual?.selfiePath != null
-                        ? NetworkImage(ApiConstants.getUploadedFileUrl(req.individual!.selfiePath!))
-                        : null,
-                    child: req.individual?.selfiePath == null
-                        ? Icon(Icons.person, color: cs.primary, size: 28)
-                        : null,
                   ),
                   const SizedBox(width: 12),
                   Expanded(

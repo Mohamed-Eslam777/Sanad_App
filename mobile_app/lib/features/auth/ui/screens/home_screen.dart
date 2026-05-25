@@ -3,8 +3,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:lottie/lottie.dart';
 
 
-import 'package:mobile_app/features/auth/ui/screens/login_screen.dart';
-import 'package:mobile_app/features/auth/ui/screens/register_screen.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:mobile_app/core/navigation/app_router.dart';
 import 'package:mobile_app/l10n/generated/app_localizations.dart';
 import 'package:mobile_app/shared/widgets/voice_toggle_button.dart';
 
@@ -84,11 +85,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: Icons.login,
                   title: l10n.loginButton,
                   isOutlined: false,
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const LoginScreen()),
-                  ),
+                  onPressed: () => context.push(AppRouter.login),
                 ),
                 const SizedBox(height: 20),
                 _buildMenuCard(
@@ -96,11 +93,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: Icons.person_add,
                   title: l10n.register,
                   isOutlined: true,
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const RegisterScreen()),
-                  ),
+                  onPressed: () => context.push(AppRouter.register),
                 ),
               ]),
             ),

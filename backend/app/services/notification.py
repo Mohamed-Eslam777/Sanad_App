@@ -91,12 +91,9 @@ async def notify_individual_volunteer_offered(individual_id: int, request_data: 
     notification = {
         "type": "volunteer_offered",
         "request_id": request_data.get('id'),
-        "title": "متطوع جديد",
-        "body": f"تقدم {volunteer_data.get('name')} لمساعدتك",
-        "data": {
-            "request": request_data,
-            "volunteer": volunteer_data
-        },
+        "volunteer_id": volunteer_data.get('id'),
+        "volunteer_name": volunteer_data.get('name'),
+        "message": "تطوع شخص للمساعدة في طلبك",
         "timestamp": datetime.now().isoformat()
     }
     # Deliver the notification to the individual if they have an active WebSocket

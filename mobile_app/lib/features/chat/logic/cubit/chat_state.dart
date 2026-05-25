@@ -18,6 +18,7 @@ class ChatState extends Equatable {
   final List<ChatMessage> pendingMessages;
   final String? errorMessage;
   final WebSocketConnectionStatus wsStatus;
+  final bool isOtherUserTyping;
 
   const ChatState({
     this.status = ChatStatus.loading,
@@ -25,6 +26,7 @@ class ChatState extends Equatable {
     this.pendingMessages = const [],
     this.errorMessage,
     this.wsStatus = WebSocketConnectionStatus.disconnected,
+    this.isOtherUserTyping = false,
   });
 
   ChatState copyWith({
@@ -33,6 +35,7 @@ class ChatState extends Equatable {
     List<ChatMessage>? pendingMessages,
     String? errorMessage,
     WebSocketConnectionStatus? wsStatus,
+    bool? isOtherUserTyping,
   }) {
     return ChatState(
       status: status ?? this.status,
@@ -40,6 +43,7 @@ class ChatState extends Equatable {
       pendingMessages: pendingMessages ?? this.pendingMessages,
       errorMessage: errorMessage,
       wsStatus: wsStatus ?? this.wsStatus,
+      isOtherUserTyping: isOtherUserTyping ?? this.isOtherUserTyping,
     );
   }
 
@@ -48,5 +52,5 @@ class ChatState extends Equatable {
   }
 
   @override
-  List<Object?> get props => [status, messages, pendingMessages, errorMessage, wsStatus];
+  List<Object?> get props => [status, messages, pendingMessages, errorMessage, wsStatus, isOtherUserTyping];
 }

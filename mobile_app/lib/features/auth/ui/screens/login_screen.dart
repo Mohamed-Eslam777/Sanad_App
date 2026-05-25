@@ -9,9 +9,10 @@ import 'package:mobile_app/core/services/tts_service.dart';
 import 'package:mobile_app/features/auth/logic/cubit/forgot_password_cubit.dart';
 import 'package:mobile_app/features/auth/logic/cubit/login_cubit.dart';
 import 'package:mobile_app/features/auth/logic/cubit/login_state.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:mobile_app/core/navigation/app_router.dart';
 import 'package:mobile_app/features/auth/ui/screens/forgot_password_phone_screen.dart';
-import 'package:mobile_app/features/auth/ui/screens/register_screen.dart';
-import 'package:mobile_app/features/common/screens/banned_screen.dart';
 import 'package:mobile_app/features/admin/ui/screens/admin_dashboard_screen.dart';
 import 'package:mobile_app/features/admin/logic/cubit/admin_dashboard_cubit.dart';
 import 'package:mobile_app/features/admin/data/repositories/admin_repository.dart';
@@ -180,10 +181,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
           case LoginStatus.banned:
             Navigator.pop(context); // close loading
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (_) => const BannedScreen()),
-            );
+            context.go(AppRouter.banned);
             context.read<LoginCubit>().resetStatus();
 
           case LoginStatus.initial:
@@ -318,10 +316,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     // Register link
                     TextButton(
-                      onPressed: () => Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => const RegisterScreen())),
+                      onPressed: () => context.pushReplacement(AppRouter.register),
                       child: Text(l10n.noAccountLink,
                           style: GoogleFonts.cairo(
                               fontSize: 15,

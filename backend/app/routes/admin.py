@@ -30,22 +30,34 @@ def get_all_users(current_user: dict = Depends(get_current_user)):
 async def get_volunteers_with_ratings(current_user: dict = Depends(get_current_user)):
     _require_admin(current_user)
     with Session(engine) as session:
+        # Single aggregate query: fetch all volunteers with their rating stats in 2 DB round-trips.
+        # Avoids N+1 session.exec(select(Rating)...) per volunteer.
         volunteers = session.exec(select(User).where(User.role == "volunteer")).all()
-        result = []
-        for volunteer in volunteers:
-            ratings = session.exec(select(Rating).where(Rating.volunteer_id == volunteer.id)).all()
-            avg_rating = 0
-            total_ratings = len(ratings)
-            if total_ratings > 0:
-                avg_rating = round(sum(r.rating for r in ratings) / total_ratings, 2)
 
-            result.append({
-                "id": volunteer.id, "name": volunteer.name, "email": volunteer.email,
-                "phone": volunteer.phone, "age": volunteer.age, "gender": volunteer.gender,
-                "selfie_path": volunteer.selfie_path, "id_card_path": volunteer.id_card_path,
-                "is_active": volunteer.is_active, "average_rating": avg_rating,
-                "total_ratings": total_ratings
-            })
+        # Build a lookup: volunteer_id -> (avg_rating, total_ratings) via one aggregate query.
+        rating_rows = session.exec(
+            select(
+                Rating.volunteer_id,
+                func.count(Rating.id).label("total"),
+                func.avg(Rating.rating).label("avg"),
+            ).group_by(Rating.volunteer_id)
+        ).all()
+        rating_stats = {
+            row.volunteer_id: (round(row.avg, 2), row.total)
+            for row in rating_rows
+        }
+
+        result = [
+            {
+                "id": v.id, "name": v.name, "email": v.email,
+                "phone": v.phone, "age": v.age, "gender": v.gender,
+                "selfie_path": v.selfie_path, "id_card_path": v.id_card_path,
+                "is_active": v.is_active,
+                "average_rating": rating_stats.get(v.id, (0, 0))[0],
+                "total_ratings": rating_stats.get(v.id, (0, 0))[1],
+            }
+            for v in volunteers
+        ]
         result.sort(key=lambda x: x["average_rating"])
         return result
 
@@ -55,19 +67,26 @@ async def get_all_individuals(current_user: dict = Depends(get_current_user)):
     _require_admin(current_user)
     with Session(engine) as session:
         individuals = session.exec(select(User).where(User.role == "needy")).all()
-        result = []
-        for individual in individuals:
-            total_requests = session.exec(
-                select(func.count(HelpRequest.id)).where(HelpRequest.individual_id == individual.id)
-            ).one()
-            result.append({
-                "id": individual.id, "name": individual.name, "email": individual.email,
-                "phone": individual.phone, "age": individual.age, "gender": individual.gender,
-                "disability_type": individual.disability_type, "selfie_path": individual.selfie_path,
-                "id_card_path": individual.id_card_path, "is_active": individual.is_active,
-                "total_requests": total_requests
-            })
-        return result
+
+        # Single aggregate query: count requests per individual — avoids N+1 func.count per row.
+        count_rows = session.exec(
+            select(
+                HelpRequest.individual_id,
+                func.count(HelpRequest.id).label("total"),
+            ).group_by(HelpRequest.individual_id)
+        ).all()
+        request_counts = {row.individual_id: row.total for row in count_rows}
+
+        return [
+            {
+                "id": ind.id, "name": ind.name, "email": ind.email,
+                "phone": ind.phone, "age": ind.age, "gender": ind.gender,
+                "disability_type": ind.disability_type, "selfie_path": ind.selfie_path,
+                "id_card_path": ind.id_card_path, "is_active": ind.is_active,
+                "total_requests": request_counts.get(ind.id, 0),
+            }
+            for ind in individuals
+        ]
 
 
 @router.post("/admin/toggle-user-status/{user_id}")

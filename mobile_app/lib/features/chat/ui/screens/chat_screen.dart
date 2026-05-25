@@ -182,6 +182,21 @@ class _ChatScreenState extends State<ChatScreen> {
                           ),
               ),
 
+              // ── Typing Indicator ───────────────────────────────────
+              if (state.isOtherUserTyping)
+                Container(
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                  child: Text(
+                    '${widget.otherUser.name} يكتب...',
+                    style: GoogleFonts.cairo(
+                      fontSize: 12,
+                      fontStyle: FontStyle.italic,
+                      color: cs.onSurface.withValues(alpha: 0.6),
+                    ),
+                  ),
+                ),
+
               // ── Input bar ──────────────────────────────────────────
               ChatInputField(
                 isSending: state.status == ChatStatus.sending,

@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile_app/core/config/api_constants.dart';
 import 'package:mobile_app/core/config/app_config.dart';
 import 'package:mobile_app/core/di/locator.dart';
+import 'package:mobile_app/shared/widgets/user_avatar.dart';
 import 'package:mobile_app/features/chat/logic/cubit/chat_cubit.dart';
 import 'package:mobile_app/features/chat/data/repositories/chat_repository.dart';
 import 'package:mobile_app/features/chat/ui/screens/chat_screen.dart';
@@ -116,15 +117,9 @@ class HelpRequestCard extends StatelessWidget {
                       ),
                     ));
                   },
-                  child: CircleAvatar(
+                  child: UserAvatar(
+                    selfiePath: individual.selfiePath,
                     radius: 35,
-                    backgroundColor: cs.primary.withValues(alpha: 0.1),
-                    backgroundImage: individual.selfiePath != null
-                        ? NetworkImage(ApiConstants.getUploadedFileUrl(individual.selfiePath!))
-                        : null,
-                    child: individual.selfiePath == null
-                        ? Icon(Icons.person, size: 35, color: cs.primary)
-                        : null,
                   ),
                 ),
                 const SizedBox(width: 15),

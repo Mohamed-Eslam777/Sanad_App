@@ -8,7 +8,7 @@ from app.database import engine
 from app.models.user import User
 from app.models.help_request import HelpRequest
 from app.middleware import _BAN_MESSAGE
-from app.services.notification import notify_volunteers_new_request, manager
+from app.services.notification import notify_volunteers_new_request, notify_individual_volunteer_offered, manager
 from app.security import get_current_user
 
 router = APIRouter()
@@ -257,7 +257,21 @@ async def volunteer_accept_request(
         
         session.add(request)
         session.commit()
-        return {"status": "success", "message": "تم قبول الطلب بنجاح"}
+
+        # Capture IDs and names before the session closes.
+        individual_id = request.individual_id
+        notif_request_data = {"id": request_id}
+        notif_volunteer_data = {"id": volunteer_id, "name": volunteer.name}
+
+    # Session fully committed and closed — safe to dispatch the notification.
+    asyncio.create_task(
+        notify_individual_volunteer_offered(
+            individual_id,
+            notif_request_data,
+            notif_volunteer_data,
+        )
+    )
+    return {"status": "success", "message": "تم قبول الطلب بنجاح"}
 
 
 @router.post("/help-requests/{request_id}/individual-response")

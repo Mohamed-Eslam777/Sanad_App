@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, Form, HTTPException
 from sqlmodel import Session, select
+from sqlalchemy.orm import aliased
 from app.database import engine, get_session
 from app.models.user import User
 from app.models.help_request import HelpRequest
@@ -16,11 +17,14 @@ async def get_my_ratings(
 ):
     """Return ratings for the currently authenticated volunteer."""
     volunteer_id = int(current_user["sub"])
-    ratings = session.exec(
-        select(Rating).where(Rating.volunteer_id == volunteer_id)
+    IndividualUser = aliased(User)
+    rows = session.exec(
+        select(Rating, IndividualUser)
+        .join(IndividualUser, Rating.individual_id == IndividualUser.id)
+        .where(Rating.volunteer_id == volunteer_id)
     ).all()
 
-    if not ratings:
+    if not rows:
         return {
             "volunteer_id": volunteer_id,
             "average_rating": 0,
@@ -28,24 +32,22 @@ async def get_my_ratings(
             "ratings": [],
         }
 
-    total = sum(r.rating for r in ratings)
-    average = total / len(ratings)
-
-    ratings_list = []
-    for r in ratings:
-        individual = session.get(User, r.individual_id)
-        ratings_list.append({
-            "rating": r.rating,
-            "comment": r.comment,
-            "individual_name": individual.name if individual else "Unknown",
-            "created_at": r.created_at,
-        })
+    total = sum(r.rating for r, _ in rows)
+    average = total / len(rows)
 
     return {
         "volunteer_id": volunteer_id,
         "average_rating": round(average, 2),
-        "total_ratings": len(ratings),
-        "ratings": ratings_list,
+        "total_ratings": len(rows),
+        "ratings": [
+            {
+                "rating": r.rating,
+                "comment": r.comment,
+                "individual_name": individual.name,
+                "created_at": r.created_at,
+            }
+            for r, individual in rows
+        ],
     }
 
 
@@ -107,29 +109,32 @@ async def create_rating(
 @router.get("/ratings/volunteer/{volunteer_id}")
 async def get_volunteer_ratings(volunteer_id: int):
     with Session(engine) as session:
-        ratings = session.exec(select(Rating).where(Rating.volunteer_id == volunteer_id)).all()
-        
-        if not ratings:
+        IndividualUser = aliased(User)
+        rows = session.exec(
+            select(Rating, IndividualUser)
+            .join(IndividualUser, Rating.individual_id == IndividualUser.id)
+            .where(Rating.volunteer_id == volunteer_id)
+        ).all()
+
+        if not rows:
             return {"volunteer_id": volunteer_id, "average_rating": 0, "total_ratings": 0, "ratings": []}
-        
-        total = sum(r.rating for r in ratings)
-        average = total / len(ratings)
-        
-        ratings_list = []
-        for r in ratings:
-            individual = session.get(User, r.individual_id)
-            ratings_list.append({
-                "rating": r.rating,
-                "comment": r.comment,
-                "individual_name": individual.name if individual else "Unknown",
-                "created_at": r.created_at
-            })
-        
+
+        total = sum(r.rating for r, _ in rows)
+        average = total / len(rows)
+
         return {
             "volunteer_id": volunteer_id,
             "average_rating": round(average, 2),
-            "total_ratings": len(ratings),
-            "ratings": ratings_list
+            "total_ratings": len(rows),
+            "ratings": [
+                {
+                    "rating": r.rating,
+                    "comment": r.comment,
+                    "individual_name": individual.name,
+                    "created_at": r.created_at,
+                }
+                for r, individual in rows
+            ],
         }
 
 
