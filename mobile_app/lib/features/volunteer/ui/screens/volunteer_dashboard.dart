@@ -40,6 +40,10 @@ class _VolunteerDashboardState extends State<VolunteerDashboard> with Accessibil
   Position? _myPosition;
   StreamSubscription<Position>? _locationSub;
 
+  String _searchQuery = '';
+  String _selectedType = 'الكل';
+  final List<String> _requestTypes = ['الكل', 'MEDICAL', 'TRANSPORTATION', 'ACCOMPANIMENT', 'OTHER'];
+
   @override
   void initState() {
     super.initState();
@@ -176,35 +180,95 @@ class _VolunteerDashboardState extends State<VolunteerDashboard> with Accessibil
                       ],
                     ),
                   ),
-                  VolunteerDashboardLoaded s => RefreshIndicator(
-                    onRefresh: () async {
-                      await context.read<VolunteerDashboardCubit>().fetchDashboardData();
+                  VolunteerDashboardLoaded s => Builder(
+                    builder: (context) {
+                      final filteredRequests = s.requests.where((req) {
+                        final matchesSearch = _searchQuery.isEmpty ||
+                            (req.description.toLowerCase().contains(_searchQuery.toLowerCase())) ||
+                            (req.location.toLowerCase().contains(_searchQuery.toLowerCase()));
+                        final matchesType = _selectedType == 'الكل' || req.requestType == _selectedType;
+                        return matchesSearch && matchesType;
+                      }).toList();
+
+                      return Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                            child: Column(
+                              children: [
+                                TextField(
+                                  decoration: InputDecoration(
+                                    hintText: 'ابحث في الطلبات...',
+                                    prefixIcon: const Icon(Icons.search),
+                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                                    contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                                  ),
+                                  onChanged: (val) {
+                                    setState(() {
+                                      _searchQuery = val;
+                                    });
+                                  },
+                                ),
+                                const SizedBox(height: 8),
+                                SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(
+                                    children: _requestTypes.map((type) {
+                                      return Padding(
+                                        padding: const EdgeInsets.only(left: 8.0),
+                                        child: ChoiceChip(
+                                          label: Text(type),
+                                          selected: _selectedType == type,
+                                          onSelected: (selected) {
+                                            if (selected) {
+                                              setState(() {
+                                                _selectedType = type;
+                                              });
+                                            }
+                                          },
+                                        ),
+                                      );
+                                    }).toList(),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: RefreshIndicator(
+                              onRefresh: () async {
+                                await context.read<VolunteerDashboardCubit>().fetchDashboardData();
+                              },
+                              child: ListView.builder(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                itemCount: filteredRequests.length,
+                                itemBuilder: (context, index) {
+                                  final request = filteredRequests[index];
+                                  double? distanceKm;
+                                  String? eta;
+                                  if (_myPosition != null && request.hasCoordinates) {
+                                    distanceKm = LocationService.calculateDistance(
+                                      _myPosition!.latitude, _myPosition!.longitude,
+                                      request.latitude!, request.longitude!,
+                                    );
+                                    eta = LocationService.estimateETA(distanceKm);
+                                  }
+                                  return HelpRequestCard(
+                                    request: request,
+                                    currentUser: widget.user,
+                                    distanceKm: distanceKm,
+                                    eta: eta,
+                                    onAccept: (reqId) {
+                                      context.read<VolunteerDashboardCubit>().acceptRequest(reqId);
+                                    },
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
                     },
-                    child: ListView.builder(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: s.requests.length,
-                      itemBuilder: (context, index) {
-                        final request = s.requests[index];
-                        double? distanceKm;
-                        String? eta;
-                        if (_myPosition != null && request.hasCoordinates) {
-                          distanceKm = LocationService.calculateDistance(
-                            _myPosition!.latitude, _myPosition!.longitude,
-                            request.latitude!, request.longitude!,
-                          );
-                          eta = LocationService.estimateETA(distanceKm);
-                        }
-                        return HelpRequestCard(
-                          request: request,
-                          currentUser: widget.user,
-                          distanceKm: distanceKm,
-                          eta: eta,
-                          onAccept: (reqId) {
-                            context.read<VolunteerDashboardCubit>().acceptRequest(reqId);
-                          },
-                        );
-                      },
-                    ),
                   ),
                   VolunteerDashboardError _ => Center(
                     child: Column(
