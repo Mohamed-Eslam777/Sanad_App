@@ -13,6 +13,7 @@ class User(SQLModel, table=True):
     id_card_path: str | None = None
     selfie_path: str | None = None
     is_active: bool = Field(default=True)  # For banning system
+    fcm_token: str | None = Field(default=None)
 
 class UserPublic(SQLModel):
     """Safe user representation — password_hash is intentionally excluded."""

@@ -2,6 +2,8 @@ from fastapi import WebSocket
 from typing import Dict, Set
 from datetime import datetime
 
+from app.services.fcm_service import send_push_notification
+
 class ConnectionManager:
     """Manages WebSocket connections for real-time notifications"""
 
@@ -115,7 +117,8 @@ async def notify_volunteer_request_accepted(volunteer_id: int, request_data: dic
 
 async def notify_individual_volunteer_offered(individual_id: int, request_data: dict, volunteer_data: dict):
     """
-    Notify an individual that a volunteer offered to help
+    Notify an individual that a volunteer offered to help.
+    Sends via WebSocket (real-time) AND FCM (background push).
     """
     notification = {
         "type": "volunteer_offered",
@@ -130,3 +133,27 @@ async def notify_individual_volunteer_offered(individual_id: int, request_data: 
     # (active_connections[individual_id] simply won't exist), so no explicit
     # KeyError handling is required — the manager already guards against it.
     await manager.send_personal_message(notification, individual_id)
+
+    # ── FCM push fallback — reaches the user even when the app is backgrounded ──
+    try:
+        from sqlmodel import Session
+        from app.database import engine
+        from app.models.user import User
+
+        with Session(engine) as session:
+            user = session.get(User, individual_id)
+            if user and user.fcm_token:
+                volunteer_name = volunteer_data.get('name', 'شخص')
+                await send_push_notification(
+                    fcm_token=user.fcm_token,
+                    title="متطوع جديد",
+                    body=f"{volunteer_name} عرض مساعدتك",
+                    data={
+                        "type": "volunteer_offered",
+                        "request_id": str(request_data.get('id', '')),
+                    },
+                )
+    except Exception as e:
+        # FCM is best-effort — never break the WebSocket notification path
+        import logging
+        logging.getLogger(__name__).error(f"FCM fallback failed: {e}")

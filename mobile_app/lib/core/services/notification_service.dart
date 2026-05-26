@@ -1,6 +1,24 @@
+import 'dart:convert';
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:http/http.dart' as http;
 import 'package:permission_handler/permission_handler.dart';
-import 'package:flutter/foundation.dart' show TargetPlatform, debugPrint, defaultTargetPlatform, kIsWeb;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugPrint, defaultTargetPlatform, kIsWeb;
+
+import 'package:mobile_app/core/config/api_constants.dart';
+import 'package:mobile_app/core/services/api_service.dart';
+
+/// Top-level FCM background handler — must be a top-level function.
+@pragma('vm:entry-point')
+Future<void> _firebaseMessagingBackgroundHandler(
+    RemoteMessage message) async {
+  await Firebase.initializeApp();
+  debugPrint('🔔 Background FCM: ${message.notification?.title}');
+}
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -15,6 +33,34 @@ class NotificationService {
   /// Initialize the notification service
   Future<void> initialize() async {
     if (_initialized) return;
+
+    // ── Firebase & FCM setup ─────────────────────────────────────────────
+    try {
+      await Firebase.initializeApp();
+
+      // Register the top-level background handler
+      FirebaseMessaging.onBackgroundMessage(
+          _firebaseMessagingBackgroundHandler);
+
+      // Retrieve (or create) the FCM device token and send it to backend
+      final fcmToken = await FirebaseMessaging.instance.getToken();
+      if (fcmToken != null) {
+        debugPrint('🔑 FCM token: ${fcmToken.substring(0, 20)}...');
+        await _saveFcmTokenToBackend(fcmToken);
+      }
+
+      // Re-register whenever the token is rotated
+      FirebaseMessaging.instance.onTokenRefresh
+          .listen(_saveFcmTokenToBackend);
+
+      debugPrint('✅ FCM initialized');
+    } catch (e) {
+      // Firebase may not be configured in all build flavors (e.g. web dev).
+      // Local notifications still work without it.
+      debugPrint('⚠️ FCM init skipped: $e');
+    }
+
+    // ── Local notification setup ─────────────────────────────────────────
 
     // Android initialization settings
     const AndroidInitializationSettings androidSettings =
@@ -184,5 +230,26 @@ class NotificationService {
   /// Cancel all notifications
   Future<void> cancelAllNotifications() async {
     await _notifications.cancelAll();
+  }
+
+  // ── FCM helpers ──────────────────────────────────────────────────────
+
+  /// Send the FCM device token to the backend so it can deliver push
+  /// notifications even when the app is closed.
+  Future<void> _saveFcmTokenToBackend(String token) async {
+    try {
+      final response = await ApiClient().post(
+        Uri.parse('${ApiConstants.baseUrl}/users/me/fcm-token'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({'fcm_token': token}),
+      );
+      if (response.statusCode == 200) {
+        debugPrint('✅ FCM token saved to backend');
+      } else {
+        debugPrint('⚠️ FCM token save failed: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('❌ Failed to save FCM token: $e');
+    }
   }
 }

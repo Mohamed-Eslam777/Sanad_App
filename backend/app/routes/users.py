@@ -130,6 +130,29 @@ async def update_user_profile(
         }
 
 
+@router.post("/users/me/fcm-token")
+async def update_fcm_token(
+    request: Request,
+    current_user: dict = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Save or refresh the client's FCM device token for push notifications."""
+    body = await request.json()
+    fcm_token = body.get("fcm_token")
+    if not fcm_token:
+        raise HTTPException(status_code=400, detail="fcm_token is required")
+
+    user_id = int(current_user["sub"])
+    user = session.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="المستخدم غير موجود")
+
+    user.fcm_token = fcm_token
+    session.add(user)
+    session.commit()
+    return {"message": "FCM token updated"}
+
+
 @router.get("/users/{user_id}/public_profile")
 async def get_user_public_profile_v2(user_id: int, session: Session = Depends(get_session)):
     user = session.get(User, user_id)
