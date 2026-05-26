@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
@@ -6,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mobile_app/core/config/api_constants.dart';
+import 'package:mobile_app/core/utils/image_utils.dart';
 
 /// Generic result wrapper for auth operations.
 ///
@@ -114,17 +116,37 @@ class AuthRepository {
       final idCardExt = idCardImage.name.split('.').last.toLowerCase();
       final selfieExt = selfieImage.name.split('.').last.toLowerCase();
 
+      // Compress images before upload to save bandwidth and server disk space.
+      // Falls back to original bytes if compression fails or is unsupported.
+      final compressedIdCard =
+          await ImageUtils.compressImage(File(idCardImage.path));
+      final compressedSelfie =
+          await ImageUtils.compressImage(File(selfieImage.path));
+
+      final idCardBytes = compressedIdCard != null
+          ? await compressedIdCard.readAsBytes()
+          : await idCardImage.readAsBytes();
+      final selfieBytes = compressedSelfie != null
+          ? await compressedSelfie.readAsBytes()
+          : await selfieImage.readAsBytes();
+
+      // Use .jpg extension for compressed output; keep original ext on fallback.
+      final uploadIdCardExt =
+          compressedIdCard != null ? 'jpg' : idCardExt;
+      final uploadSelfieExt =
+          compressedSelfie != null ? 'jpg' : selfieExt;
+
       request.files.add(http.MultipartFile.fromBytes(
         'id_card',
-        await idCardImage.readAsBytes(),
-        filename: 'id_card.$idCardExt',
-        contentType: _resolveMediaType(idCardExt),
+        idCardBytes,
+        filename: 'id_card.$uploadIdCardExt',
+        contentType: _resolveMediaType(uploadIdCardExt),
       ));
       request.files.add(http.MultipartFile.fromBytes(
         'selfie',
-        await selfieImage.readAsBytes(),
-        filename: 'selfie.$selfieExt',
-        contentType: _resolveMediaType(selfieExt),
+        selfieBytes,
+        filename: 'selfie.$uploadSelfieExt',
+        contentType: _resolveMediaType(uploadSelfieExt),
       ));
 
       final response = await request.send();
