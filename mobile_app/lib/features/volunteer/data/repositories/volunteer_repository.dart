@@ -4,6 +4,7 @@ import 'package:mobile_app/core/config/api_constants.dart';
 import 'package:mobile_app/core/services/api_service.dart';
 import 'package:mobile_app/shared/models/help_request_model.dart';
 import 'package:mobile_app/features/volunteer/data/datasources/volunteer_local_data_source.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class VolunteerRatingData {
   final double? averageRating;
@@ -83,9 +84,22 @@ class VolunteerRepository {
 
       await localDataSource.cacheActiveRequests(allRequests);
 
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('volunteer_cache_time', DateTime.now().millisecondsSinceEpoch);
+
       return VolunteerResult.success(allRequests);
     } catch (e) {
       try {
+        final prefs = await SharedPreferences.getInstance();
+        final cacheTime = prefs.getInt('volunteer_cache_time') ?? 0;
+        final now = DateTime.now().millisecondsSinceEpoch;
+        
+        // 3600000 ms = 1 hour
+        if (now - cacheTime > 3600000) {
+          // Cache expired
+          return VolunteerResult.failure('Connection error: $e');
+        }
+
         final cachedRequests = await localDataSource.getCachedActiveRequests();
         if (cachedRequests.isNotEmpty) {
           return VolunteerResult.success(cachedRequests);
@@ -108,12 +122,25 @@ class VolunteerRepository {
         
         await localDataSource.cacheActiveRequests(requests);
         
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt('volunteer_cache_time', DateTime.now().millisecondsSinceEpoch);
+
         return VolunteerResult.success(requests);
       } else {
         return VolunteerResult.failure('Failed to fetch requests (${response.statusCode})');
       }
     } catch (e) {
       try {
+        final prefs = await SharedPreferences.getInstance();
+        final cacheTime = prefs.getInt('volunteer_cache_time') ?? 0;
+        final now = DateTime.now().millisecondsSinceEpoch;
+        
+        // 3600000 ms = 1 hour
+        if (now - cacheTime > 3600000) {
+          // Cache expired
+          return VolunteerResult.failure('Connection error: $e');
+        }
+
         final cachedRequests = await localDataSource.getCachedActiveRequests();
         if (cachedRequests.isNotEmpty) {
           return VolunteerResult.success(cachedRequests);
