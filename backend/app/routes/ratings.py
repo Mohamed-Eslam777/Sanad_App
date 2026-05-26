@@ -3,7 +3,7 @@ from sqlmodel import Session, select
 from sqlalchemy.orm import aliased
 from app.database import engine, get_session
 from app.models.user import User
-from app.models.help_request import HelpRequest
+from app.models.help_request import HelpRequest, HelpRequestStatus
 from app.models.rating import Rating
 from app.security import get_current_user
 
@@ -68,10 +68,10 @@ async def create_rating(
             raise HTTPException(status_code=404, detail="الطلب غير موجود")
 
         # Rule 1 – Completion: only completed requests can be rated.
-        if help_request.status != "completed":
+        if help_request.status != HelpRequestStatus.COMPLETED:
             raise HTTPException(
                 status_code=400,
-                detail="Cannot rate an incomplete request",
+                detail="لا يمكن التقييم إلا بعد اكتمال الطلب",
             )
 
         # Rule 2 – Ownership: only the individual who made the request can rate it.
