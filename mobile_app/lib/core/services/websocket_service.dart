@@ -73,24 +73,32 @@ class WebSocketService {
       // Close existing connection if any
       await disconnect(shouldReconnect: false);
 
-      // Get WebSocket URL
-      String wsUrl = ApiConstants.getWebSocketUrl(_volunteerId!);
+      // Get token BEFORE connecting — must be sent as first message
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('access_token');
-      if (token != null && token.isNotEmpty) {
-        wsUrl += '?token=$token';
-      }
+
+      // Build URL without token (token is sent as first message per Bug #54 fix)
+      final wsUrl = ApiConstants.getWebSocketUrl(_volunteerId!);
       debugPrint('🔌 Connecting to WebSocket: $wsUrl');
 
       // Create WebSocket channel
       _channel = WebSocketChannel.connect(Uri.parse(wsUrl));
+
+      // Send JWT as FIRST message immediately after connection,
+      // before any stream listeners or other messages.
+      if (token != null && token.isNotEmpty) {
+        _channel!.sink.add(token);
+        debugPrint('🔑 Auth token sent as first message');
+      } else {
+        debugPrint('⚠️ No access_token found — server may reject connection');
+      }
 
       // Listen to messages
       _subscription = _channel!.stream.listen(
         _onMessage,
         onError: _onStreamError,
         onDone: _onStreamDone,
-        );
+      );
 
       _reconnectAttempts = 0;
       _updateStatus(WebSocketConnectionStatus.connected);
@@ -210,7 +218,21 @@ class WebSocketService {
 
   /// Handle stream done (connection closed)
   void _onStreamDone() {
-    debugPrint('🔌 WebSocket connection closed');
+    final closeCode = _channel?.closeCode;
+    final closeReason = _channel?.closeReason ?? '';
+    debugPrint('🔌 WebSocket connection closed — code: $closeCode, reason: $closeReason');
+
+    // Auth failure: backend rejects the token with close code 4001
+    if (closeCode == 4001) {
+      debugPrint('🚫 WebSocket auth failed: $closeReason');
+      _shouldReconnect = false;
+      onError?.call('WebSocket authentication failed — please log in again.');
+      _updateStatus(WebSocketConnectionStatus.disconnected);
+      _stopHeartbeat();
+      onDisconnected?.call();
+      return;
+    }
+
     _updateStatus(WebSocketConnectionStatus.disconnected);
     _stopHeartbeat();
     onDisconnected?.call();
