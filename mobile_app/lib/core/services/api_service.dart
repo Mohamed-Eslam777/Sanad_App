@@ -13,6 +13,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ApiClient extends http.BaseClient {
   final http.Client _inner;
 
+  /// Endpoints that are publicly accessible and must NOT trigger logout on 401.
+  static const List<String> _publicEndpoints = [
+    '/register/',
+    '/login/',
+    '/auth/verify-otp',
+    '/auth/forgot-password',
+    '/auth/reset-password',
+  ];
+
   ApiClient({http.Client? client}) : _inner = client ?? http.Client();
 
   @override
@@ -26,8 +35,12 @@ class ApiClient extends http.BaseClient {
     
     final response = await _inner.send(request);
     
-    // Globally handle 401 token expiration
+    // Globally handle 401 token expiration — but skip public endpoints
     if (response.statusCode == 401) {
+      final path = request.url.path;
+      final isPublic = _publicEndpoints.any((e) => path.contains(e));
+      if (isPublic) return response; // Don't logout on public endpoint 401
+
       // Trigger logout to clear expired token
       await locator<AuthRepository>().logout();
       // Redirect to login using the global navigator key
