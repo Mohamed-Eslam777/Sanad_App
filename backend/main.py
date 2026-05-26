@@ -17,6 +17,7 @@ from app.database import init_db
 from app.routes import api_router
 from app.middleware import ban_check_middleware
 from app.services.notification import manager
+from app.services.scheduler import cancel_expired_requests_job
 
 load_dotenv()
 
@@ -24,6 +25,8 @@ load_dotenv()
 async def lifespan(app: FastAPI):
     os.makedirs("uploads/audio", exist_ok=True)
     init_db()
+    # Start the request auto-expiry background job (Feature #123)
+    asyncio.create_task(cancel_expired_requests_job())
     yield
 
 
