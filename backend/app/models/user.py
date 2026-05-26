@@ -13,6 +13,7 @@ class User(SQLModel, table=True):
     id_card_path: str | None = None
     selfie_path: str | None = None
     is_active: bool = Field(default=True)  # For banning system
+    is_verified: bool = Field(default=False)  # Admin must verify before volunteer can accept requests
     fcm_token: str | None = Field(default=None)
 
 class UserPublic(SQLModel):

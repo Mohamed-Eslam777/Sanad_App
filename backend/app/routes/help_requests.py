@@ -232,6 +232,11 @@ async def volunteer_accept_request(
             raise HTTPException(status_code=404, detail="المتطوع غير موجود")
         if not volunteer.is_active:
             raise HTTPException(status_code=403, detail=_BAN_MESSAGE)
+        if not volunteer.is_verified:
+            raise HTTPException(
+                status_code=403,
+                detail="حسابك قيد المراجعة. لا يمكنك قبول طلبات حتى يتم توثيق حسابك من الإدارة."
+            )
         if volunteer.role != "volunteer":
             raise HTTPException(status_code=403, detail="فقط المتطوعين يمكنهم قبول الطلبات")
         

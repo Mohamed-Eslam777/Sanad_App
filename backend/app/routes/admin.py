@@ -105,6 +105,29 @@ async def toggle_user_status(user_id: int, current_user: dict = Depends(get_curr
         return {"status": "success", "message": f"{action} المستخدم بنجاح", "is_active": user.is_active}
 
 
+@router.patch("/admin/volunteers/{volunteer_id}/verify")
+async def verify_volunteer(volunteer_id: int, current_user: dict = Depends(get_current_user)):
+    """Mark a volunteer account as verified so they can accept help requests."""
+    _require_admin(current_user)
+    with Session(engine) as session:
+        user = session.get(User, volunteer_id)
+        if not user:
+            raise HTTPException(status_code=404, detail="المستخدم غير موجود")
+        if user.role != "volunteer":
+            raise HTTPException(status_code=400, detail="المستخدم ليس متطوعاً")
+
+        user.is_verified = True
+        session.add(user)
+        session.commit()
+
+        return {
+            "status": "success",
+            "message": f"تم توثيق حساب المتطوع {user.name} بنجاح",
+            "volunteer_id": volunteer_id,
+            "is_verified": user.is_verified,
+        }
+
+
 @router.get("/admin/statistics")
 async def get_admin_statistics(current_user: dict = Depends(get_current_user)):
     _require_admin(current_user)
