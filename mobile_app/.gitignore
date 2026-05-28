@@ -53,3 +53,10 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Firebase Production Credentials — NEVER commit these
+google-services.json
+GoogleService-Info.plist
+
+# Production environment overrides
+.env.production
