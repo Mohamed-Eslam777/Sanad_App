@@ -30,7 +30,12 @@ from datetime import datetime, timedelta
 
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))
 
-SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key-here-change-this-in-production")
+SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY or SECRET_KEY in (
+    "your-secret-key-here-change-this-in-production",
+    "change-this-secret-key-in-production",
+):
+    raise ValueError("CRITICAL: Insecure or missing SECRET_KEY in environment variables.")
 ALGORITHM = "HS256"
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
