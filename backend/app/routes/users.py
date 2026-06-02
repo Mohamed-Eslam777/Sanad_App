@@ -1,6 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Header
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import Session, select
-from typing import Optional
 import asyncio
 import os
 import uuid
@@ -16,7 +15,6 @@ from app.validators import validate_phone_or_raise
 from app.services.notification import manager
 
 router = APIRouter()
-ADMIN_SECRET = os.getenv("ADMIN_SECRET", "change-this-admin-secret")
 
 @router.get("/users/me/{user_id}")
 async def get_user_profile(
@@ -235,17 +233,18 @@ async def get_volunteer_public_profile(user_id: int, session: Session = Depends(
 @router.delete("/users/{user_id}")
 async def delete_user(
     user_id: int,
-    requester_id: Optional[int] = None,
-    x_admin_secret: Optional[str] = Header(None)
+    current_user: dict = Depends(get_current_user),
 ):
+    caller_id = int(current_user["sub"])
+    role = current_user.get("role")
+
+    if role != "admin" and caller_id != user_id:
+        raise HTTPException(status_code=403, detail="Cannot delete another user's account")
+
     with Session(engine) as session:
         user = session.get(User, user_id)
         if not user:
             raise HTTPException(status_code=404, detail="المستخدم غير موجود")
-
-        is_admin = (x_admin_secret == ADMIN_SECRET)
-        if not is_admin and requester_id != user_id:
-            raise HTTPException(status_code=403, detail="غير مصرح: لا يمكنك حذف حساب مستخدم آخر")
 
         # Bug #19 — revert any accepted requests this volunteer owns before deletion
         if user.role == "volunteer":
