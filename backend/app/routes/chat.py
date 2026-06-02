@@ -179,22 +179,30 @@ async def get_chat_history(
 
 
 @router.post("/chat/mark-read/{message_id}")
-async def mark_message_read(message_id: int):
+async def mark_message_read(
+    message_id: int,
+    current_user: dict = Depends(get_current_user),
+):
+    caller_id = int(current_user["sub"])
+
     with Session(engine) as session:
         message = session.get(ChatMessage, message_id)
         if not message:
             raise HTTPException(status_code=404, detail="الرسالة غير موجودة")
-        
+
+        if message.receiver_id != caller_id:
+            raise HTTPException(status_code=403, detail="Only the receiver can mark messages as read")
+
         message.is_read = True
         session.add(message)
         session.commit()
-        
+
         from app.services.notification import manager
         asyncio.create_task(manager.send_personal_message(
             {"type": "message_read", "message_id": message_id},
             message.sender_id
         ))
-        
+
         return {"status": "success"}
 
 
