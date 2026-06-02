@@ -7,6 +7,8 @@ from app.security import SECRET_KEY, ALGORITHM
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from contextlib import asynccontextmanager
+import asyncio
+import json
 import os
 import time
 from collections import defaultdict
@@ -83,8 +85,7 @@ app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 app.include_router(api_router)
 
-import json
-import asyncio
+
 
 @app.websocket("/ws/notifications/{user_id}")
 async def websocket_notifications(websocket: WebSocket, user_id: int):
