@@ -14,7 +14,7 @@ async def submit_report(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
-    if current_user.id == reported_user_id:
+    if current_user["id"] == reported_user_id:
         raise HTTPException(status_code=400, detail="لا يمكنك الإبلاغ عن نفسك")
         
     # Check if reported user exists
@@ -23,7 +23,7 @@ async def submit_report(
         raise HTTPException(status_code=404, detail="المستخدم غير موجود")
         
     new_report = Report(
-        reporter_id=current_user.id,
+        reporter_id=current_user["id"],
         reported_user_id=reported_user_id,
         reason=reason
     )
