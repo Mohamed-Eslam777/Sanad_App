@@ -5,6 +5,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from jose import jwt, JWTError
 from app.security import SECRET_KEY, ALGORITHM
 from starlette.middleware.base import BaseHTTPMiddleware
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
+from app.limiter import limiter
 
 from contextlib import asynccontextmanager
 import asyncio
@@ -65,6 +69,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
 
 app = FastAPI(title="Sanad API", lifespan=lifespan)
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_middleware(SlowAPIMiddleware)
 
 app.add_middleware(RateLimitMiddleware)
 
