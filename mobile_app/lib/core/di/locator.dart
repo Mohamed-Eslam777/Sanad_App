@@ -1,7 +1,6 @@
 import 'package:get_it/get_it.dart';
-import 'package:http/http.dart' as http;
 
-import 'package:mobile_app/core/network/api_client.dart';
+import 'package:mobile_app/core/services/api_service.dart';
 import 'package:mobile_app/features/accessibility/data/repositories/accessibility_repository.dart';
 import 'package:mobile_app/features/accessibility/logic/cubit/accessibility_cubit.dart';
 import 'package:mobile_app/features/admin/data/repositories/admin_repository.dart';
@@ -28,10 +27,9 @@ final GetIt locator = GetIt.instance;
 /// As features adopt repositories and view-models, register them here.
 void setupLocator() {
   // ── Core / Network ──────────────────────────────────────────────────────
-  locator.registerLazySingleton<http.Client>(() => http.Client());
-  locator.registerLazySingleton<ApiClient>(
-    () => ApiClient(httpClient: locator<http.Client>()),
-  );
+  // ApiClient (from api_service.dart) extends http.BaseClient and
+  // automatically injects the JWT Bearer token on every request.
+  locator.registerLazySingleton<ApiClient>(() => ApiClient());
 
   // ── Services ────────────────────────────────────────────────────────────
   locator.registerLazySingleton<LocationService>(() => LocationService());
