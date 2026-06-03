@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import sqlalchemy as sa
 from datetime import datetime, timedelta
 from sqlmodel import Session, select
 from app.database import engine
@@ -16,28 +17,30 @@ async def cancel_expired_requests_job():
     while True:
         try:
             with Session(engine) as session:
-                # Calculate the cutoff time and convert to ISO string
-                # (created_at is stored as VARCHAR — must compare like-for-like)
+                # Compute the cutoff as a proper datetime object — no string
+                # conversion. created_at is stored as a VARCHAR ISO string, so we
+                # cast it to TIMESTAMP inside SQL to guarantee a genuine datetime
+                # comparison rather than a lexicographic VARCHAR sort.
                 cutoff_time = datetime.utcnow() - timedelta(hours=24)
-                cutoff_time_str = cutoff_time.isoformat()
 
                 # Find all pending requests older than 24 hours
                 statement = select(HelpRequest).where(
                     HelpRequest.status == HelpRequestStatus.PENDING,
-                    HelpRequest.created_at < cutoff_time_str
+                    sa.cast(HelpRequest.created_at, sa.DateTime) <= cutoff_time,
                 )
                 expired_requests = session.exec(statement).all()
-                
+
                 if expired_requests:
                     for req in expired_requests:
                         req.status = HelpRequestStatus.CANCELLED
                         session.add(req)
-                    
+
                     session.commit()
                     logger.info(f"Auto-cancelled {len(expired_requests)} expired requests.")
-                    
+
         except Exception as e:
             logger.error(f"Error in auto-expiry job: {e}")
-        
+
         # Sleep for 1 hour (3600 seconds) before checking again
         await asyncio.sleep(3600)
+
