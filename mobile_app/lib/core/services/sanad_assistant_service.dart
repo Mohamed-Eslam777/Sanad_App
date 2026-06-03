@@ -107,7 +107,7 @@ class SanadAssistantService {
   Future<void> speak(String text) async {
     // ── Guard: invalid / placeholder API key ────────────────────────────
     if (_apiKey.isEmpty || _apiKey.contains('your_google')) {
-      if (kDebugMode) {
+      if (kDebugMode && !Platform.environment.containsKey('FLUTTER_TEST')) {
         debugPrint('⚠️ SanadAssistant TTS skipped — API key is missing or placeholder');
       }
       return;

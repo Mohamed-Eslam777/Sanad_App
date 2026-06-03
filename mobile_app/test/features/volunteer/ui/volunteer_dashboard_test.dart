@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 
 import 'package:mobile_app/core/services/websocket_service.dart';
@@ -16,6 +18,15 @@ import 'package:mobile_app/l10n/generated/app_localizations.dart';
 import 'package:mobile_app/shared/models/help_request_model.dart';
 import 'package:mobile_app/shared/models/user_model.dart';
 import 'package:mobile_app/core/providers/voice_provider.dart';
+
+// ---------------------------------------------------------------------------
+// Mock WebSocket service via mocktail.
+//
+// WebSocketService uses a private singleton constructor (WebSocketService._internal())
+// which makes direct subclassing from test code impossible in Dart.
+// mocktail's Mock base class bypasses this by using noSuchMethod.
+// ---------------------------------------------------------------------------
+class _MockWebSocketService extends Mock implements WebSocketService {}
 
 // ---------------------------------------------------------------------------
 // Stub repository — returns immediate failures so no real HTTP is attempted.
@@ -46,10 +57,9 @@ class _StubVolunteerRepository extends VolunteerRepository {
 // and exposes testEmit to drive arbitrary states from tests.
 // ---------------------------------------------------------------------------
 class _TestableVolunteerDashboardCubit extends VolunteerDashboardCubit {
-  _TestableVolunteerDashboardCubit()
+  _TestableVolunteerDashboardCubit({required super.wsService})
       : super(
           repository: _StubVolunteerRepository(),
-          wsService: WebSocketService(),
           currentUser: _testUser,
         );
 
@@ -166,18 +176,38 @@ Future<void> _pumpDashboard(
 // Tests
 // ---------------------------------------------------------------------------
 void main() {
+  late _MockWebSocketService mockWsService;
+
   setUpAll(() async {
+    // Mock flutter_secure_storage so its native channel does not throw
+    // MissingPluginException in the unit/widget test environment.
+    FlutterSecureStorage.setMockInitialValues({});
+
     // Initialise dotenv with an empty env so that AccessibilityMixin's
     // TtsService.speak() → AppConfig.googleMapsApiKey → dotenv.env does not
     // throw NotInitializedError when the 500ms initState timer fires.
     dotenv.testLoad(fileInput: '');
+
+    // Register fallback values for any nullable typed arguments mocktail
+    // might encounter when matching calls on WebSocketService.
+    registerFallbackValue(0);
   });
 
   group('VolunteerDashboard — search and filter', () {
     late _TestableVolunteerDashboardCubit cubit;
 
     setUp(() {
-      cubit = _TestableVolunteerDashboardCubit();
+      // Create a fresh mock for every test so stubs don't bleed across tests.
+      mockWsService = _MockWebSocketService();
+
+      // Stub connect and disconnect to be async no-ops so _init() never
+      // opens a real socket and tearDown never hits the invalid close-code
+      // (ws_status.goingAway == 1001) that web_socket rejects client-side.
+      when(() => mockWsService.connect(any())).thenAnswer((_) async {});
+      when(() => mockWsService.disconnect(shouldReconnect: any(named: 'shouldReconnect')))
+          .thenAnswer((_) async {});
+
+      cubit = _TestableVolunteerDashboardCubit(wsService: mockWsService);
     });
 
     tearDown(() => cubit.close());

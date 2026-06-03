@@ -38,7 +38,7 @@ class TtsService {
     // ── Guard: invalid / placeholder API key ────────────────────────────
     final apiKey = AppConfig.googleMapsApiKey;
     if (apiKey.isEmpty || apiKey.contains('your_google')) {
-      if (kDebugMode) {
+      if (kDebugMode && !Platform.environment.containsKey('FLUTTER_TEST')) {
         debugPrint('⚠️ TTS skipped — API key is missing or placeholder');
       }
       return;
