@@ -72,7 +72,9 @@ async def validate_and_save_image(file: UploadFile, prefix: str) -> str:
     return filepath.replace("\\", "/")
 
 @router.post("/register/")
+@limiter.limit("3/minute")
 async def register(
+    request: Request,
     name: str = Form(...), email: str = Form(...), password: str = Form(...),
     role: str = Form(...), phone: str = Form(...), age: str = Form(...),
     gender: str = Form(...), disability_type: str = Form(""),
@@ -142,7 +144,8 @@ async def register(
 
 
 @router.post("/login/")
-async def login(email: str = Form(...), password: str = Form(...)):
+@limiter.limit("5/minute")
+async def login(request: Request, email: str = Form(...), password: str = Form(...)):
     with Session(engine) as session:
         user = session.exec(select(User).where(User.email == email)).first()
         
@@ -203,7 +206,8 @@ async def forgot_password(request: Request, phone_number: str = Form(...)):
     return {"status": "success", "message": "تم إرسال رمز التحقق"}
 
 @router.post("/auth/verify-otp")
-async def verify_otp(phone_number: str = Form(...), otp_code: str = Form(...)):
+@limiter.limit("5/minute")
+async def verify_otp(request: Request, phone_number: str = Form(...), otp_code: str = Form(...)):
     with Session(engine) as session:
         reset_entry = session.exec(
             select(PasswordReset)
@@ -221,9 +225,11 @@ async def verify_otp(phone_number: str = Form(...), otp_code: str = Form(...)):
         return {"status": "success", "message": "تم التحقق بنجاح"}
 
 @router.post("/auth/reset-password")
+@limiter.limit("3/minute")
 async def reset_password(
-    phone_number: str = Form(...), 
-    otp_code: str = Form(...), 
+    request: Request,
+    phone_number: str = Form(...),
+    otp_code: str = Form(...),
     new_password: str = Form(...)
 ):
     validate_password_strength(new_password)

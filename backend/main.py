@@ -1,10 +1,8 @@
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, status, Request
-from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from jose import jwt, JWTError
 from app.security import SECRET_KEY, ALGORITHM
-from starlette.middleware.base import BaseHTTPMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
@@ -14,8 +12,6 @@ from contextlib import asynccontextmanager
 import asyncio
 import json
 import os
-import time
-from collections import defaultdict
 from dotenv import load_dotenv
 
 # Import our new modules
@@ -37,35 +33,6 @@ async def lifespan(app: FastAPI):
 
 
 
-# --- Rate Limiting ---
-_request_counts: dict = defaultdict(list)
-RATE_LIMIT = int(os.getenv("RATE_LIMIT_PER_MINUTE", "60"))
-
-class RateLimitMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: Request, call_next):
-        # Skip rate limiting for static files
-        if request.url.path.startswith("/uploads"):
-            return await call_next(request)
-
-        ip = request.client.host if request.client else "unknown"
-        now = time.time()
-        window = 60  # 1-minute sliding window
-
-        # Evict timestamps outside the window
-        _request_counts[ip] = [
-            t for t in _request_counts[ip]
-            if now - t < window
-        ]
-
-        if len(_request_counts[ip]) >= RATE_LIMIT:
-            return JSONResponse(
-                status_code=429,
-                content={"detail": "Too many requests. Limit: 60/minute."},
-                headers={"Retry-After": "60"},
-            )
-
-        _request_counts[ip].append(now)
-        return await call_next(request)
 
 
 app = FastAPI(title="Sanad API", lifespan=lifespan)
@@ -73,8 +40,6 @@ app = FastAPI(title="Sanad API", lifespan=lifespan)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(SlowAPIMiddleware)
-
-app.add_middleware(RateLimitMiddleware)
 
 origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:8000").split(",")
 app.add_middleware(

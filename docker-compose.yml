@@ -35,6 +35,7 @@ services:
     networks:
       - sanad_network
 
+
 volumes:
   postgres_data:
   uploads_data:
