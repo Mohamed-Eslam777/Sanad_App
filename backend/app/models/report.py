@@ -1,7 +1,15 @@
 from typing import Optional
 from datetime import datetime
+from enum import Enum
 from sqlmodel import SQLModel, Field
 from sqlalchemy import Column, Integer, ForeignKey
+
+
+class ReportStatus(str, Enum):
+    pending = "pending"
+    resolved = "resolved"
+    dismissed = "dismissed"
+
 
 class Report(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -13,4 +21,6 @@ class Report(SQLModel, table=True):
     )
     reason: str
     created_at: str = Field(default_factory=lambda: datetime.utcnow().isoformat())
-
+    status: ReportStatus = Field(default=ReportStatus.pending)
+    resolved_at: Optional[str] = Field(default=None)
+    admin_notes: Optional[str] = Field(default=None)
