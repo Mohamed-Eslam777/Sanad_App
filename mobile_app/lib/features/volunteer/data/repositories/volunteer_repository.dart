@@ -28,14 +28,18 @@ class VolunteerResult<T> {
 
 /// Single source of truth for all volunteer-related network operations.
 class VolunteerRepository {
+  final ApiClient _apiClient;
   final VolunteerLocalDataSource localDataSource;
 
-  VolunteerRepository({VolunteerLocalDataSource? localDataSource})
-      : localDataSource = localDataSource ?? VolunteerLocalDataSource();
+  VolunteerRepository({
+    ApiClient? apiClient,
+    VolunteerLocalDataSource? localDataSource,
+  })  : _apiClient = apiClient ?? ApiClient(),
+        localDataSource = localDataSource ?? VolunteerLocalDataSource();
   /// Fetches the volunteer's rating.
   Future<VolunteerResult<VolunteerRatingData>> getVolunteerRating(int userId) async {
     try {
-      final response = await ApiClient().get(
+      final response = await _apiClient.get(
         Uri.parse(ApiConstants.volunteerRatingsUrl),
       );
 
@@ -55,8 +59,8 @@ class VolunteerRepository {
   /// Fetches both active requests and the user's accepted requests, merging them.
   Future<VolunteerResult<List<HelpRequestModel>>> getActiveAndAcceptedRequests(int userId) async {
     try {
-      var activeResponse = await ApiClient().get(Uri.parse(ApiConstants.activeRequestsUrl));
-      var myAcceptedResponse = await ApiClient().get(
+      var activeResponse = await _apiClient.get(Uri.parse(ApiConstants.activeRequestsUrl));
+      var myAcceptedResponse = await _apiClient.get(
         Uri.parse(ApiConstants.myAcceptedRequestsUrl),
       );
 
@@ -112,7 +116,7 @@ class VolunteerRepository {
   /// Fetches only active requests (used by the map).
   Future<VolunteerResult<List<HelpRequestModel>>> getActiveRequests() async {
     try {
-      final response = await ApiClient()
+      final response = await _apiClient
           .get(Uri.parse(ApiConstants.activeRequestsUrl))
           .timeout(const Duration(seconds: 10));
 
@@ -156,7 +160,7 @@ class VolunteerRepository {
       var uri = Uri.parse(ApiConstants.acceptRequestUrl(requestId));
       var request = http.MultipartRequest("POST", uri);
 
-      var response = await ApiClient().send(request);
+      var response = await _apiClient.send(request);
 
       if (response.statusCode == 200) {
         return VolunteerResult.success();

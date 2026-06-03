@@ -35,6 +35,10 @@ class ProfileResult<T> {
 /// Consumed by [ProfileSettingsCubit] and [PublicProfileCubit].
 /// No [BuildContext] dependency — pure data layer.
 class ProfileRepository {
+  final ApiClient _apiClient;
+
+  ProfileRepository({ApiClient? apiClient}) : _apiClient = apiClient ?? ApiClient();
+
   // ── Profile Update ──────────────────────────────────────────────────────
 
   /// Updates phone, password, and/or selfie for [userId].
@@ -77,7 +81,7 @@ class ProfileRepository {
           );
         }
 
-        final streamed = await ApiClient().send(request);
+        final streamed = await _apiClient.send(request);
         response = await http.Response.fromStream(streamed);
       } else {
         final body = <String, dynamic>{};
@@ -87,7 +91,7 @@ class ProfileRepository {
         if (newPassword != null && newPassword.isNotEmpty) {
           body['password'] = newPassword;
         }
-        response = await ApiClient().put(
+        response = await _apiClient.put(
           uri,
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(body),
@@ -113,7 +117,7 @@ class ProfileRepository {
   Future<ProfileResult<void>> deleteAccount({required int userId}) async {
     try {
       final uri = Uri.parse(ApiConstants.deleteUserUrl(userId));
-      final response = await ApiClient().delete(uri);
+      final response = await _apiClient.delete(uri);
 
       if (response.statusCode == 200) {
         return ProfileResult.success();
@@ -134,7 +138,7 @@ class ProfileRepository {
     required int userId,
   }) async {
     try {
-      final response = await ApiClient().get(
+      final response = await _apiClient.get(
         Uri.parse(ApiConstants.publicProfileUrl(userId)),
       );
 
@@ -167,7 +171,7 @@ class ProfileRepository {
   /// Deletes a review by [reviewId]. Requires admin headers.
   Future<ProfileResult<void>> deleteReview({required int reviewId}) async {
     try {
-      final response = await ApiClient().delete(
+      final response = await _apiClient.delete(
         Uri.parse(ApiConstants.deleteReviewUrl(reviewId)),
         headers: ApiConstants.adminHeaders,
       );

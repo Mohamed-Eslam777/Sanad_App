@@ -14,9 +14,9 @@ class IndividualResult<T> {
 }
 
 class IndividualRepository {
-  final http.Client _client;
+  final ApiClient _client;
 
-  IndividualRepository({http.Client? client}) : _client = client ?? ApiClient();
+  IndividualRepository({ApiClient? client}) : _client = client ?? ApiClient();
 
   /// Fetches the current individual's help requests.
   Future<IndividualResult<List<HelpRequestModel>>> fetchMyRequests(int individualId) async {

@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'package:mobile_app/core/config/api_constants.dart';
+import 'package:mobile_app/core/services/api_service.dart';
 
 class AdminResult<T> {
   final T? data;
@@ -24,9 +24,9 @@ class AdminDashboardData {
 }
 
 class AdminRepository {
-  final http.Client _client;
+  final ApiClient _client;
 
-  AdminRepository({http.Client? client}) : _client = client ?? http.Client();
+  AdminRepository({ApiClient? client}) : _client = client ?? ApiClient();
 
   /// Fetches volunteers, individuals, and platform statistics in parallel.
   Future<AdminResult<AdminDashboardData>> fetchDashboardData() async {

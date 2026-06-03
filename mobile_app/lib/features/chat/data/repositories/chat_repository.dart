@@ -27,6 +27,10 @@ class ChatResult<T> {
 ///
 /// Consumed by [ChatCubit]. No [BuildContext] dependency.
 class ChatRepository {
+  final ApiClient _apiClient;
+
+  ChatRepository({ApiClient? apiClient}) : _apiClient = apiClient ?? ApiClient();
+
   // ── Fetch message history ─────────────────────────────────────────────
 
   /// Retrieves the full chat history for a given [requestId] and [userId].
@@ -34,7 +38,7 @@ class ChatRepository {
     required int requestId,
   }) async {
     try {
-      final response = await ApiClient().get(
+      final response = await _apiClient.get(
         Uri.parse(ApiConstants.chatHistoryUrl(requestId)),
       );
 
@@ -82,7 +86,7 @@ class ChatRepository {
       }
 
       debugPrint('🎙️ Starting Audio Upload Request...');
-      final uploadRes = await ApiClient().send(uploadReq);
+      final uploadRes = await _apiClient.send(uploadReq);
       final uploadBody = await uploadRes.stream.bytesToString();
       debugPrint('🎙️ Upload Response Code: ${uploadRes.statusCode}');
       debugPrint('🎙️ Upload Response Body: $uploadBody');
@@ -153,7 +157,7 @@ class ChatRepository {
         msgReq.fields['audio_url'] = audioUrl;
       }
 
-      final msgRes = await ApiClient().send(msgReq);
+      final msgRes = await _apiClient.send(msgReq);
       final msgBody = await msgRes.stream.bytesToString();
 
       if (msgRes.statusCode != 200) {

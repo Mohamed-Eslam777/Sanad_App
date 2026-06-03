@@ -42,22 +42,22 @@ void setupLocator() {
     () => AccessibilityRepository(),
   );
   locator.registerLazySingleton<AdminRepository>(
-    () => AdminRepository(),
+    () => AdminRepository(client: locator<ApiClient>()),
   );
   locator.registerLazySingleton<ProfileRepository>(
-    () => ProfileRepository(),
+    () => ProfileRepository(apiClient: locator<ApiClient>()),
   );
   locator.registerLazySingleton<AuthRepository>(
     () => AuthRepository(),
   );
   locator.registerLazySingleton<ChatRepository>(
-    () => ChatRepository(),
+    () => ChatRepository(apiClient: locator<ApiClient>()),
   );
   locator.registerLazySingleton<IndividualRepository>(
-    () => IndividualRepository(),
+    () => IndividualRepository(client: locator<ApiClient>()),
   );
   locator.registerLazySingleton<VolunteerRepository>(
-    () => VolunteerRepository(),
+    () => VolunteerRepository(apiClient: locator<ApiClient>()),
   );
 
   // ── Cubits / ViewModels ─────────────────────────────────────────────────
