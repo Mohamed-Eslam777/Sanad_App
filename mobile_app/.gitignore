@@ -60,3 +60,5 @@ GoogleService-Info.plist
 
 # Production environment overrides
 .env.production
+
+mobile_app/lib/firebase_options.dart
