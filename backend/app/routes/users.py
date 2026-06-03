@@ -12,6 +12,7 @@ from app.models.rating import Rating
 from app.models.password_reset import PasswordReset
 from app.security import hash_password, get_current_user
 from app.validators import validate_phone_or_raise
+from app.utils.file_validation import validate_upload_file
 from app.services.notification import manager
 
 router = APIRouter()
@@ -90,6 +91,13 @@ async def update_user_profile(
             user.password = hash_password(password)
         
         if selfie and getattr(selfie, "filename", None):
+            # Validate type, size, and magic bytes before any disk writes
+            await validate_upload_file(
+                selfie,
+                allowed_types=["image/jpeg", "image/png"],
+                max_size=5 * 1024 * 1024,
+            )
+
             # Capture old path BEFORE any writes so we can clean it up afterward
             old_selfie_path = user.selfie_path
 
