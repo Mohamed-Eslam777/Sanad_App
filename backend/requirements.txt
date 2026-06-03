@@ -12,9 +12,6 @@ psycopg2-binary
 python-multipart==0.0.6
 
 # Security - Password Hashing
-# passlib 1.7.4 crashes on bcrypt >=4.x / Python 3.14 (__about__ removed).
-# Use the community fork that patches this, or pin bcrypt to a known-good version.
-passlib[bcrypt]==1.7.4
 bcrypt==4.0.1
 
 # Security - JWT (for future token-based auth; SECRET_KEY already in .env)
