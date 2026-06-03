@@ -61,6 +61,13 @@ class ApiConstants {
   static String checkRatingUrl(int requestId) => '$baseUrl/ratings/check/$requestId';
   static String deleteReviewUrl(int reviewId) => '$baseUrl/admin/reviews/$reviewId';
 
+  /// Report endpoints
+  static String get reportsUrl => '$baseUrl/reports/';
+  static String reportDetailUrl(int reportId) => '$baseUrl/reports/$reportId';
+  static String reportResolveUrl(int reportId) => '$baseUrl/reports/$reportId/resolve';
+  static String reportDismissUrl(int reportId) => '$baseUrl/reports/$reportId/dismiss';
+
+
   /// File upload base URL
   static String get uploadsUrl => '$baseUrl/uploads';
 

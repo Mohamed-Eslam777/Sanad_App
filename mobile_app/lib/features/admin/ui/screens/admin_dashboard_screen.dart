@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile_app/features/admin/logic/cubit/admin_dashboard_cubit.dart';
 import 'package:mobile_app/features/admin/logic/cubit/admin_dashboard_state.dart';
@@ -79,6 +80,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.flag_outlined, color: Colors.white),
+            tooltip: l10n.reportsManagement,
+            onPressed: () => context.push('/admin/reports'),
+          ),
           IconButton(
             icon: const Icon(Icons.refresh, color: Colors.white),
             onPressed: () => context.read<AdminDashboardCubit>().fetchData(),

@@ -10,6 +10,7 @@ import 'package:mobile_app/features/admin/data/repositories/admin_repository.dar
 import 'package:mobile_app/features/admin/logic/cubit/admin_dashboard_cubit.dart';
 import 'package:mobile_app/features/admin/logic/cubit/admin_user_details_cubit.dart';
 import 'package:mobile_app/features/admin/ui/screens/admin_dashboard_screen.dart';
+import 'package:mobile_app/features/admin/ui/screens/admin_reports_screen.dart';
 import 'package:mobile_app/features/admin/ui/screens/admin_user_details_screen.dart';
 import 'package:mobile_app/features/auth/logic/cubit/forgot_password_cubit.dart';
 import 'package:mobile_app/features/auth/logic/cubit/login_cubit.dart';
@@ -65,6 +66,7 @@ class AppRouter {
   static const String chat = '/chat/:requestId';
   static const String adminDashboard = '/admin';
   static const String adminUserDetails = '/admin/users/:userId';
+  static const String adminReports = '/admin/reports';
   static const String profileSettings = '/profile/:userId';
   static const String publicProfile = '/public-profile/:userId';
 
@@ -252,6 +254,12 @@ class AppRouter {
             ),
           );
         },
+      ),
+      GoRoute(
+        path: '/admin/reports',
+        name: 'adminReports',
+        builder: (BuildContext context, GoRouterState state) =>
+            const AdminReportsScreen(),
       ),
 
       // ── Profile ────────────────────────────────────────────────────────

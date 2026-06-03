@@ -4,6 +4,7 @@ import 'package:mobile_app/core/services/api_service.dart';
 import 'package:mobile_app/features/accessibility/data/repositories/accessibility_repository.dart';
 import 'package:mobile_app/features/accessibility/logic/cubit/accessibility_cubit.dart';
 import 'package:mobile_app/features/admin/data/repositories/admin_repository.dart';
+import 'package:mobile_app/features/admin/data/repositories/report_repository.dart';
 import 'package:mobile_app/features/auth/data/repositories/auth_repository.dart';
 import 'package:mobile_app/features/auth/logic/cubit/forgot_password_cubit.dart';
 import 'package:mobile_app/features/auth/logic/cubit/login_cubit.dart';
@@ -43,6 +44,9 @@ void setupLocator() {
   );
   locator.registerLazySingleton<AdminRepository>(
     () => AdminRepository(client: locator<ApiClient>()),
+  );
+  locator.registerLazySingleton<ReportRepository>(
+    () => ReportRepository(apiClient: locator<ApiClient>()),
   );
   locator.registerLazySingleton<ProfileRepository>(
     () => ProfileRepository(apiClient: locator<ApiClient>()),

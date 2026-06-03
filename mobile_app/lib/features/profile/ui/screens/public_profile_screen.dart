@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:mobile_app/core/config/api_constants.dart';
+import 'package:mobile_app/core/di/locator.dart';
+import 'package:mobile_app/features/admin/data/repositories/report_repository.dart';
 import 'package:mobile_app/features/profile/logic/cubit/public_profile_cubit.dart';
 import 'package:mobile_app/features/profile/logic/cubit/public_profile_state.dart';
 import 'package:mobile_app/l10n/generated/app_localizations.dart';
@@ -12,15 +14,117 @@ import 'package:mobile_app/l10n/generated/app_localizations.dart';
 ///
 /// All data fetching and review deletion are managed by [PublicProfileCubit].
 /// This widget is purely presentational.
-class PublicProfileScreen extends StatelessWidget {
+class PublicProfileScreen extends StatefulWidget {
   final int userId;
   final String? currentUserRole;
+
+  /// The ID of the currently logged-in user — passed by the router so the
+  /// screen knows whether to show the Report button.
+  final int? currentUserId;
 
   const PublicProfileScreen({
     super.key,
     required this.userId,
     this.currentUserRole,
+    this.currentUserId,
   });
+
+  @override
+  State<PublicProfileScreen> createState() => _PublicProfileScreenState();
+}
+
+class _PublicProfileScreenState extends State<PublicProfileScreen> {
+  final ReportRepository _reportRepo = locator<ReportRepository>();
+  bool _isSubmittingReport = false;
+
+  // Convenience getters to avoid 'widget.' clutter
+  int get userId => widget.userId;
+  String? get currentUserRole => widget.currentUserRole;
+  int? get currentUserId => widget.currentUserId;
+
+  // ── Report user ───────────────────────────────────────────────────────
+
+  void _showReportDialog(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final reasonController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          l10n.reportUserTitle,
+          style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
+        ),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: reasonController,
+            maxLines: 4,
+            autofocus: true,
+            decoration: InputDecoration(
+              hintText: l10n.reportReasonHint,
+              hintStyle: GoogleFonts.cairo(),
+              labelText: l10n.reportReasonLabel,
+              labelStyle: GoogleFonts.cairo(),
+              border: const OutlineInputBorder(),
+            ),
+            style: GoogleFonts.cairo(),
+            validator: (v) {
+              if (v == null || v.trim().isEmpty) return l10n.reportReasonRequired;
+              return null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.cancel, style: GoogleFonts.cairo()),
+          ),
+          StatefulBuilder(
+            builder: (_, setInnerState) => ElevatedButton(
+              onPressed: _isSubmittingReport
+                  ? null
+                  : () async {
+                      if (!formKey.currentState!.validate()) return;
+                      setInnerState(() {});
+                      setState(() => _isSubmittingReport = true);
+
+                      final result = await _reportRepo.submitReport(
+                        userId,
+                        reasonController.text.trim(),
+                      );
+
+                      setState(() => _isSubmittingReport = false);
+                      if (!context.mounted) return;
+                      Navigator.pop(ctx);
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            result.isSuccess
+                                ? l10n.reportSubmitted
+                                : '${l10n.reportFailed}: ${result.error ?? ""}',
+                            style: GoogleFonts.cairo(),
+                          ),
+                          backgroundColor:
+                              result.isSuccess ? Colors.green : Colors.red,
+                        ),
+                      );
+                    },
+              child: _isSubmittingReport
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(l10n.reportSubmit, style: GoogleFonts.cairo()),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   // ── Phone call helper ─────────────────────────────────────────────────
 
@@ -76,6 +180,10 @@ class PublicProfileScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
 
+    // Show report button only when viewing someone else's profile
+    final bool canReport =
+        currentUserId != null && currentUserId != userId;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.publicProfileTitle,
@@ -84,6 +192,14 @@ class PublicProfileScreen extends StatelessWidget {
         centerTitle: true,
         backgroundColor: cs.primary,
         iconTheme: const IconThemeData(color: Colors.white),
+        actions: [
+          if (canReport)
+            IconButton(
+              icon: const Icon(Icons.flag_outlined, color: Colors.white),
+              tooltip: l10n.reportUser,
+              onPressed: () => _showReportDialog(context),
+            ),
+        ],
       ),
       body: BlocConsumer<PublicProfileCubit, PublicProfileState>(
         listener: (context, state) {
