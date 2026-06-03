@@ -170,12 +170,15 @@ async def get_user_public_profile_v2(user_id: int, session: Session = Depends(ge
     else:
         ratings = [] 
         
+    # Collect unique rater IDs in one pass, then fetch all in a single IN query
+    rater_ids = list({r.individual_id for r in ratings})
+    raters = session.exec(select(User).where(User.id.in_(rater_ids))).all()
+    rater_map = {u.id: u for u in raters}
+
     ratings_list = []
     total_score = 0
     for r in ratings:
-        rater_id = r.individual_id if user.role == "volunteer" else r.volunteer_id
-        rater = session.get(User, rater_id)
-        
+        rater = rater_map.get(r.individual_id)
         ratings_list.append({
             "id": r.id,
             "reviewer_name": rater.name if rater else "مستخدم مجهول",
@@ -210,10 +213,15 @@ async def get_volunteer_public_profile(user_id: int, session: Session = Depends(
         raise HTTPException(status_code=400, detail="هذا البريد يخص فرد وليس متطوع")
     
     ratings = session.exec(select(Rating).where(Rating.volunteer_id == user_id)).all()
+    # Collect unique individual IDs in one pass, then fetch all in a single IN query
+    individual_ids = list({r.individual_id for r in ratings})
+    individuals = session.exec(select(User).where(User.id.in_(individual_ids))).all()
+    individual_map = {u.id: u for u in individuals}
+
     ratings_list = []
     total_score = 0
     for r in ratings:
-        individual = session.get(User, r.individual_id)
+        individual = individual_map.get(r.individual_id)
         ratings_list.append({
             "id": r.id,
             "rating": r.rating,
