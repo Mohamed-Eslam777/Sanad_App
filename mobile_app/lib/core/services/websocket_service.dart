@@ -6,7 +6,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:web_socket_channel/status.dart' as ws_status;
 import 'package:mobile_app/core/config/api_constants.dart';
 import 'package:mobile_app/core/services/notification_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 enum WebSocketConnectionStatus { connected, connecting, disconnected }
 
@@ -14,6 +14,8 @@ class WebSocketService {
   static final WebSocketService _instance = WebSocketService._internal();
   factory WebSocketService() => _instance;
   WebSocketService._internal();
+
+  static const _storage = FlutterSecureStorage();
 
   WebSocketChannel? _channel;
   StreamSubscription? _subscription;
@@ -74,8 +76,7 @@ class WebSocketService {
       await disconnect(shouldReconnect: false);
 
       // Get token BEFORE connecting — must be sent as first message
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('access_token');
+      final token = await _storage.read(key: 'access_token');
 
       // Build URL without token (token is sent as first message per Bug #54 fix)
       final wsUrl = ApiConstants.getWebSocketUrl(_volunteerId!);

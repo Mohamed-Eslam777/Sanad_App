@@ -55,6 +55,7 @@ dependencies:
   just_audio: ^0.9.40      # Audio playback for TTS
   path_provider: ^2.1.4    # Temp directory for recordings
   shared_preferences: ^2.5.2 # Local storage for locale persistence
+  flutter_secure_storage: ^9.2.2 # Secure storage for JWT tokens (Android Keystore / iOS Keychain)
   geolocator: ^14.0.2
   google_maps_flutter: ^2.9.0
   audioplayers: ^6.6.0

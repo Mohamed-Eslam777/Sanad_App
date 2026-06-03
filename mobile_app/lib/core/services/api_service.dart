@@ -7,7 +7,7 @@ import 'package:mobile_app/core/di/locator.dart';
 import 'package:mobile_app/features/auth/data/repositories/auth_repository.dart';
 import 'package:mobile_app/core/navigation/app_router.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// A custom HTTP client that automatically injects the JWT Bearer token into every request.
 class ApiClient extends http.BaseClient {
@@ -24,10 +24,11 @@ class ApiClient extends http.BaseClient {
 
   ApiClient({http.Client? client}) : _inner = client ?? http.Client();
 
+  static const _storage = FlutterSecureStorage();
+
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('access_token');
+    final token = await _storage.read(key: 'access_token');
     
     if (token != null && token.isNotEmpty) {
       request.headers['Authorization'] = 'Bearer $token';

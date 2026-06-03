@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'package:mobile_app/core/config/api_constants.dart';
 import 'package:mobile_app/core/utils/image_utils.dart';
@@ -33,6 +33,8 @@ class AuthResult<T> {
 /// Consumed by [LoginCubit], [RegisterCubit], and [ForgotPasswordCubit].
 /// No [BuildContext] dependency — pure data layer.
 class AuthRepository {
+  static const _storage = FlutterSecureStorage();
+
   static MediaType _resolveMediaType(String ext) {
     const map = {
       'jpg': 'jpeg',
@@ -70,9 +72,8 @@ class AuthRepository {
           return AuthResult.banned();
         }
         
-        final prefs = await SharedPreferences.getInstance();
         if (data['access_token'] != null) {
-          await prefs.setString('access_token', data['access_token']);
+          await _storage.write(key: 'access_token', value: data['access_token']);
         }
         
         return AuthResult.success(data);
@@ -261,7 +262,6 @@ class AuthRepository {
   
   /// Clears the stored access token and any other session data.
   Future<void> logout() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('access_token');
+    await _storage.delete(key: 'access_token');
   }
 }
