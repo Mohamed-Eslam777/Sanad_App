@@ -24,9 +24,10 @@ Sanad is an AI-powered platform designed to connect people with disabilities to 
 ### Backend:
 - **FastAPI** - Modern Python web framework
 - **SQLModel** - SQL database ORM
-- **SQLite** - Lightweight database
-- **Passlib** - Password hashing with bcrypt
+- **PostgreSQL 15** - Relational database (Docker)
+- **bcrypt** - Password hashing
 - **Uvicorn** - ASGI server
+- **Docker / Docker Compose** - Containerised database
 
 ### Mobile App:
 - **Flutter** - Cross-platform mobile framework
@@ -88,36 +89,48 @@ flutter run
 ## Project Structure
 
 ```
-Sanad_Project-main/
+Sanad_Project/
 ├── backend/
-│   ├── main.py              # FastAPI application
-│   ├── security.py          # Password hashing utilities
-│   ├── requirements.txt     # Python dependencies
-│   ├── .env.example         # Environment template
-│   └── uploads/             # User uploaded files
+│   ├── main.py                  # FastAPI application entry point
+│   ├── requirements.txt         # Python dependencies
+│   ├── .env.example             # Environment template
+│   ├── uploads/                 # User-uploaded files (audio, selfies)
+│   ├── alembic/                 # Database migrations
+│   │   └── versions/            # Migration scripts
+│   └── app/
+│       ├── models/              # SQLModel table definitions
+│       ├── routes/              # API route handlers
+│       ├── services/            # Business logic (scheduler, notifications)
+│       ├── utils/               # Shared utilities (file validation, etc.)
+│       ├── database.py          # DB engine & session
+│       ├── security.py          # JWT & password hashing
+│       └── middleware.py        # Ban-check middleware
 │
 ├── mobile_app/
 │   ├── lib/
-│   │   ├── main.dart        # App entry point
-│   │   ├── config/          # Configuration
-│   │   │   ├── app_config.dart
-│   │   │   └── api_constants.dart
-│   │   ├── home_screen.dart
-│   │   ├── login_screen.dart
-│   │   ├── register_screen.dart
-│   │   ├── admin_screen.dart
-│   │   └── wave_loader.dart
+│   │   ├── main.dart            # App entry point
+│   │   ├── core/
+│   │   │   ├── config/          # API constants, app config
+│   │   │   ├── di/              # Dependency injection (locator.dart)
+│   │   │   └── services/        # ApiClient, WebSocket, TTS, Location
+│   │   ├── features/            # Feature-first modules
+│   │   │   ├── auth/            # Login, register, forgot password
+│   │   │   ├── individual/      # Needy-user flows
+│   │   │   ├── volunteer/       # Volunteer flows
+│   │   │   ├── chat/            # Real-time chat
+│   │   │   ├── profile/         # Profile settings & public profile
+│   │   │   └── admin/           # Admin dashboard
+│   │   └── shared/              # Shared models & widgets
 │   ├── assets/
-│   │   └── animations/
-│   ├── .env                 # Environment variables (not in Git)
-│   ├── .env.example         # Environment template
-│   └── pubspec.yaml         # Flutter dependencies
+│   │   ├── animations/          # Lottie JSON files
+│   │   └── fonts/               # Cairo typeface
+│   └── pubspec.yaml             # Flutter dependencies
 │
 └── docs/
-    ├── setup_guide.md        # Setup & local run instructions
-    ├── security_guide.md     # Security implementation notes
-    ├── websockets_guide.md   # WebSocket notes
-    └── changelog.md          # Notable changes
+    ├── setup_guide.md           # Setup & local run instructions
+    ├── security_guide.md        # Security implementation notes
+    ├── websockets_guide.md      # WebSocket notes
+    └── changelog.md             # Notable changes
 ```
 
 ---
@@ -148,7 +161,7 @@ Sanad_Project-main/
 
 ### Backend (.env):
 ```env
-DATABASE_URL=sqlite:///sanad.db
+DATABASE_URL=postgresql://sanad:password@localhost:5432/sanad_db
 SECRET_KEY=your-secret-key
 ALLOWED_ORIGINS=http://localhost:3000
 HOST=0.0.0.0
@@ -169,14 +182,16 @@ APP_VERSION=1.0.0
 
 ## 🧪 Testing
 
-### Test Password Hashing:
+### Inspect the Database:
 ```bash
-# Register a user, then check database
-cd backend
-sqlite3 sanad.db
-SELECT email, password FROM user;
-# Should see hashed password starting with $2b$
+# Connect with psql (Docker)
+docker compose exec db psql -U sanad -d sanad_db
+\dt          -- list tables
+SELECT phone, password FROM "user" LIMIT 5;
+-- Hashed password should start with $2b$
+\q
 ```
+> Alternatively, connect **pgAdmin 4** to `localhost:5432` (database: `sanad_db`, user: `sanad`).
 
 ### Test Admin Access:
 1. Open app
@@ -206,9 +221,9 @@ SELECT email, password FROM user;
 
 ### Backend Issues:
 
-**"No module named 'passlib'"**
+**"No module named 'bcrypt'"**
 ```bash
-pip install passlib[bcrypt]
+pip install bcrypt==4.0.1
 ```
 
 **"UNIQUE constraint failed: user.email"**
@@ -255,12 +270,13 @@ flutter run
 - Form validation
 
 ### Technologies Used:
-- Python/FastAPI
-- Flutter/Dart
-- SQLite
-- HTTP/REST
+- Python / FastAPI
+- Flutter / Dart
+- PostgreSQL 15
+- HTTP / REST
 - JSON
 - Git
+- Docker / Docker Compose
 
 ---
 
@@ -287,12 +303,12 @@ flutter run
 ## 🚀 Deployment
 
 ### Backend (Production):
-1. Use PostgreSQL instead of SQLite
-2. Enable HTTPS
-3. Configure proper CORS
-4. Set up environment variables
-5. Use production ASGI server (Gunicorn + Uvicorn)
-6. Implement rate limiting
+1. Enable HTTPS
+2. Configure proper CORS
+3. Set strong passwords in environment variables
+4. Use production ASGI server (Gunicorn + Uvicorn workers)
+5. Point `DATABASE_URL` to a managed PostgreSQL instance (e.g. Amazon RDS, Supabase)
+6. Enable rate limiting (already configured via SlowAPI)
 7. Set up logging and monitoring
 
 ### Mobile App (Production):
@@ -347,7 +363,7 @@ For issues or questions:
 
 - FastAPI for the excellent framework
 - Flutter team for cross-platform development
-- Passlib for password hashing
+- bcrypt for secure password hashing
 - All open-source contributors
 
 ---
