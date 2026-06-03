@@ -778,4 +778,73 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get readLess => 'عرض أقل';
+
+  @override
+  String get reportUser => 'الإبلاغ عن المستخدم';
+
+  @override
+  String get reportUserTitle => 'الإبلاغ عن المستخدم';
+
+  @override
+  String get reportReasonHint => 'اذكر سبب الإبلاغ...';
+
+  @override
+  String get reportReasonLabel => 'السبب';
+
+  @override
+  String get reportSubmit => 'إرسال البلاغ';
+
+  @override
+  String get reportSubmitted => 'تم إرسال البلاغ بنجاح';
+
+  @override
+  String get reportFailed => 'فشل إرسال البلاغ';
+
+  @override
+  String get reportReasonRequired => 'يرجى إدخال سبب البلاغ';
+
+  @override
+  String get adminReportsTitle => 'البلاغات';
+
+  @override
+  String get reportsManagement => 'إدارة البلاغات';
+
+  @override
+  String get reportStatusPending => 'قيد المراجعة';
+
+  @override
+  String get reportStatusResolved => 'تم الحل';
+
+  @override
+  String get reportStatusDismissed => 'تم الرفض';
+
+  @override
+  String get reporterIdLabel => 'المُبلِّغ';
+
+  @override
+  String get reportedUserIdLabel => 'المُبلَّغ عنه';
+
+  @override
+  String get resolveReport => 'حل البلاغ';
+
+  @override
+  String get dismissReport => 'رفض البلاغ';
+
+  @override
+  String get adminNotesHint => 'ملاحظات الإدارة (اختياري)...';
+
+  @override
+  String get reportResolvedSuccess => 'تم حل البلاغ';
+
+  @override
+  String get reportDismissedSuccess => 'تم رفض البلاغ';
+
+  @override
+  String get reportActionFailed => 'فشل تنفيذ الإجراء';
+
+  @override
+  String get noReportsYet => 'لا توجد بلاغات بعد';
+
+  @override
+  String get errorLoadingReports => 'فشل تحميل البلاغات';
 }

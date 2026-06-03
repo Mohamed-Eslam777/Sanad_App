@@ -1591,6 +1591,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Read Less'**
   String get readLess;
+
+  /// Report user button label
+  ///
+  /// In en, this message translates to:
+  /// **'Report User'**
+  String get reportUser;
+
+  /// Report user dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Report User'**
+  String get reportUserTitle;
+
+  /// Hint text for report reason field
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the reason for reporting...'**
+  String get reportReasonHint;
+
+  /// Label for report reason field
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get reportReasonLabel;
+
+  /// Submit report button
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Report'**
+  String get reportSubmit;
+
+  /// Success snackbar after submitting a report
+  ///
+  /// In en, this message translates to:
+  /// **'Report submitted successfully'**
+  String get reportSubmitted;
+
+  /// Error snackbar when report submission fails
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to submit report'**
+  String get reportFailed;
+
+  /// Validation message for empty reason
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a reason'**
+  String get reportReasonRequired;
+
+  /// Admin reports screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get adminReportsTitle;
+
+  /// Reports management nav item
+  ///
+  /// In en, this message translates to:
+  /// **'Reports Management'**
+  String get reportsManagement;
+
+  /// Pending report status label
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get reportStatusPending;
+
+  /// Resolved report status label
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved'**
+  String get reportStatusResolved;
+
+  /// Dismissed report status label
+  ///
+  /// In en, this message translates to:
+  /// **'Dismissed'**
+  String get reportStatusDismissed;
+
+  /// Label for reporter ID field in report card
+  ///
+  /// In en, this message translates to:
+  /// **'Reporter ID'**
+  String get reporterIdLabel;
+
+  /// Label for reported user ID field in report card
+  ///
+  /// In en, this message translates to:
+  /// **'Reported User ID'**
+  String get reportedUserIdLabel;
+
+  /// Resolve report button
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve'**
+  String get resolveReport;
+
+  /// Dismiss report button
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get dismissReport;
+
+  /// Hint text for admin notes field
+  ///
+  /// In en, this message translates to:
+  /// **'Optional admin notes...'**
+  String get adminNotesHint;
+
+  /// Success message when report is resolved
+  ///
+  /// In en, this message translates to:
+  /// **'Report resolved'**
+  String get reportResolvedSuccess;
+
+  /// Success message when report is dismissed
+  ///
+  /// In en, this message translates to:
+  /// **'Report dismissed'**
+  String get reportDismissedSuccess;
+
+  /// Error message when resolve/dismiss fails
+  ///
+  /// In en, this message translates to:
+  /// **'Action failed'**
+  String get reportActionFailed;
+
+  /// Empty state message for reports list
+  ///
+  /// In en, this message translates to:
+  /// **'No reports yet'**
+  String get noReportsYet;
+
+  /// Error message when reports fail to load
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load reports'**
+  String get errorLoadingReports;
 }
 
 class _AppLocalizationsDelegate

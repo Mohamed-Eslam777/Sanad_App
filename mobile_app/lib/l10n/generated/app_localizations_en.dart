@@ -783,4 +783,73 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readLess => 'Read Less';
+
+  @override
+  String get reportUser => 'Report User';
+
+  @override
+  String get reportUserTitle => 'Report User';
+
+  @override
+  String get reportReasonHint => 'Describe the reason for reporting...';
+
+  @override
+  String get reportReasonLabel => 'Reason';
+
+  @override
+  String get reportSubmit => 'Submit Report';
+
+  @override
+  String get reportSubmitted => 'Report submitted successfully';
+
+  @override
+  String get reportFailed => 'Failed to submit report';
+
+  @override
+  String get reportReasonRequired => 'Please enter a reason';
+
+  @override
+  String get adminReportsTitle => 'Reports';
+
+  @override
+  String get reportsManagement => 'Reports Management';
+
+  @override
+  String get reportStatusPending => 'Pending';
+
+  @override
+  String get reportStatusResolved => 'Resolved';
+
+  @override
+  String get reportStatusDismissed => 'Dismissed';
+
+  @override
+  String get reporterIdLabel => 'Reporter ID';
+
+  @override
+  String get reportedUserIdLabel => 'Reported User ID';
+
+  @override
+  String get resolveReport => 'Resolve';
+
+  @override
+  String get dismissReport => 'Dismiss';
+
+  @override
+  String get adminNotesHint => 'Optional admin notes...';
+
+  @override
+  String get reportResolvedSuccess => 'Report resolved';
+
+  @override
+  String get reportDismissedSuccess => 'Report dismissed';
+
+  @override
+  String get reportActionFailed => 'Action failed';
+
+  @override
+  String get noReportsYet => 'No reports yet';
+
+  @override
+  String get errorLoadingReports => 'Failed to load reports';
 }
