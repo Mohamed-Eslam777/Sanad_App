@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Form, HTTPException, UploadFile, File, Request
+from fastapi import APIRouter, Form, HTTPException, UploadFile, File, Request, Depends
 from sqlmodel import Session, select, delete
 from sqlalchemy import desc
 import asyncio
@@ -10,7 +10,8 @@ from datetime import datetime, timedelta
 from app.database import get_session, engine
 from app.models.user import User
 from app.models.password_reset import PasswordReset
-from app.security import hash_password, verify_password, create_access_token
+from app.models.refresh_token import RefreshToken
+from app.security import hash_password, verify_password, create_access_token, hash_token, create_refresh_token, get_current_user
 from app.validators import validate_phone_or_raise, validate_password_strength
 from app.limiter import limiter
 from app.services.sms_service import send_otp_sms
@@ -158,6 +159,16 @@ async def login(request: Request, email: str = Form(...), password: str = Form(.
                 "message": "تم حظر حسابك من استخدام سند بسبب السلوك السيء والتقييمات المنخفضة"
             }
         
+        access_token = create_access_token(data={"sub": str(user.id), "role": user.role})
+
+        # Issue refresh token
+        raw_refresh = create_refresh_token()
+        token_hash = hash_token(raw_refresh)
+        refresh_expires = datetime.utcnow() + timedelta(days=int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7")))
+        db_refresh = RefreshToken(user_id=user.id, token_hash=token_hash, expires_at=refresh_expires)
+        session.add(db_refresh)
+        session.commit()
+
         return {
             "status": "success", 
             "user_id": user.id,
@@ -166,9 +177,74 @@ async def login(request: Request, email: str = Form(...), password: str = Form(.
             "phone": user.phone,
             "selfie_path": user.selfie_path,
             "is_active": user.is_active,
-            "access_token": create_access_token(data={"sub": str(user.id), "role": user.role}),
+            "access_token": access_token,
+            "refresh_token": raw_refresh,
             "token_type": "bearer"
         }
+
+
+
+@router.post("/auth/logout")
+def logout(body: dict, current_user: dict = Depends(get_current_user), session: Session = Depends(get_session)):
+    """Revoke the provided refresh token, logging the user out server-side."""
+    raw_token = body.get("refresh_token")
+    if raw_token:
+        token_hash = hash_token(raw_token)
+        db_token = session.exec(
+            select(RefreshToken).where(
+                RefreshToken.token_hash == token_hash,
+                RefreshToken.user_id == int(current_user["sub"])
+            )
+        ).first()
+        if db_token:
+            db_token.is_revoked = True
+            session.add(db_token)
+            session.commit()
+    return {"message": "تم تسجيل الخروج بنجاح"}
+
+
+@router.post("/auth/refresh")
+def refresh_access_token(body: dict, session: Session = Depends(get_session)):
+    """Exchange a valid refresh token for a new access token + rotated refresh token."""
+    raw_token = body.get("refresh_token")
+    if not raw_token:
+        raise HTTPException(status_code=422, detail="refresh_token مطلوب")
+
+    token_hash = hash_token(raw_token)
+    now = datetime.utcnow()
+
+    db_token = session.exec(
+        select(RefreshToken).where(
+            RefreshToken.token_hash == token_hash,
+            RefreshToken.is_revoked == False,
+            RefreshToken.expires_at > now
+        )
+    ).first()
+
+    if not db_token:
+        raise HTTPException(status_code=401, detail="رمز التحديث غير صالح أو منتهي الصلاحية")
+
+    user = session.get(User, db_token.user_id)
+    if not user or not user.is_active:
+        raise HTTPException(status_code=401, detail="الحساب غير نشط")
+
+    # Rotate: revoke old token, issue new one
+    db_token.is_revoked = True
+    session.add(db_token)
+
+    new_raw = create_refresh_token()
+    new_hash = hash_token(new_raw)
+    new_expires = datetime.utcnow() + timedelta(days=int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7")))
+    new_db_token = RefreshToken(user_id=user.id, token_hash=new_hash, expires_at=new_expires)
+    session.add(new_db_token)
+    session.commit()
+
+    access_token = create_access_token(data={"sub": str(user.id), "role": user.role})
+    return {
+        "access_token": access_token,
+        "refresh_token": new_raw,
+        "token_type": "bearer"
+    }
 
 
 @router.post("/auth/forgot-password")

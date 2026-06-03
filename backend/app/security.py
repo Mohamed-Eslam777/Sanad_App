@@ -5,6 +5,7 @@ Security utilities — uses bcrypt directly (no passlib) to avoid the
 
 import bcrypt
 import hashlib
+import secrets
 
 def _prepare(password: str) -> bytes:
     """Hash the password with SHA-256 and return hex string bytes.
@@ -84,3 +85,13 @@ def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
             detail="رمز غير صالح",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+
+def hash_token(token: str) -> str:
+    """SHA-256 hash a token for safe DB storage."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def create_refresh_token() -> str:
+    """Generate a cryptographically secure random refresh token."""
+    return secrets.token_urlsafe(48)
