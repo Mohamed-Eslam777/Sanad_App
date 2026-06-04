@@ -1,4 +1,4 @@
-import 'package:audioplayers/audioplayers.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -198,24 +198,33 @@ class ChatAudioBubble extends StatefulWidget {
 
 class _ChatAudioBubbleState extends State<ChatAudioBubble> {
   final AudioPlayer _player = AudioPlayer();
-  PlayerState _playerState = PlayerState.stopped;
+  bool _isPlaying = false;
   Duration _duration = Duration.zero;
   Duration _position = Duration.zero;
 
   @override
   void initState() {
     super.initState();
-    _player.onPlayerStateChanged.listen((s) {
-      if (mounted) setState(() => _playerState = s);
+    _player.playerStateStream.listen((s) {
+      if (!mounted) return;
+      final playing = s.playing &&
+          s.processingState != ProcessingState.completed &&
+          s.processingState != ProcessingState.idle;
+      // Reset position when playback completes naturally.
+      if (s.processingState == ProcessingState.completed) {
+        setState(() {
+          _isPlaying = false;
+          _position = Duration.zero;
+        });
+      } else {
+        setState(() => _isPlaying = playing);
+      }
     });
-    _player.onDurationChanged.listen((d) {
-      if (mounted) setState(() => _duration = d);
+    _player.durationStream.listen((d) {
+      if (mounted) setState(() => _duration = d ?? Duration.zero);
     });
-    _player.onPositionChanged.listen((p) {
+    _player.positionStream.listen((p) {
       if (mounted) setState(() => _position = p);
-    });
-    _player.onPlayerComplete.listen((_) {
-      if (mounted) setState(() => _position = Duration.zero);
     });
   }
 
@@ -226,10 +235,13 @@ class _ChatAudioBubbleState extends State<ChatAudioBubble> {
   }
 
   Future<void> _togglePlay() async {
-    if (_playerState == PlayerState.playing) {
+    if (_isPlaying) {
       await _player.pause();
     } else {
-      await _player.play(UrlSource(widget.audioUrl));
+      // just_audio requires setting the source before playing.
+      // Re-setting the URL each time is safe — just_audio caches internally.
+      await _player.setUrl(widget.audioUrl);
+      await _player.play();
     }
   }
 
@@ -242,7 +254,7 @@ class _ChatAudioBubbleState extends State<ChatAudioBubble> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final isPlaying = _playerState == PlayerState.playing;
+    final isPlaying = _isPlaying;
     final iconColor = widget.isMe ? Colors.white : cs.primary;
     final textColor = widget.isMe
         ? Colors.white70
