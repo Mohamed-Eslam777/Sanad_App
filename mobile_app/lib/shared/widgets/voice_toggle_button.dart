@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:mobile_app/core/providers/voice_provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:mobile_app/core/cubits/voice_cubit.dart';
 
 /// AppBar icon toggle
 class VoiceToggleButton extends StatelessWidget {
@@ -8,16 +8,19 @@ class VoiceToggleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final voice = context.watch<VoiceProvider>();
-    return Tooltip(
-      message: voice.isEnabled ? 'إيقاف الصوت' : 'تشغيل الصوت',
-      child: IconButton(
-        icon: Icon(
-          voice.isEnabled ? Icons.volume_up : Icons.volume_off,
-          color: voice.isEnabled ? Colors.white : Colors.white38,
-        ),
-        onPressed: () => context.read<VoiceProvider>().toggle(),
-      ),
+    return BlocBuilder<VoiceCubit, VoiceState>(
+      builder: (context, state) {
+        return Tooltip(
+          message: state.isEnabled ? 'إيقاف الصوت' : 'تشغيل الصوت',
+          child: IconButton(
+            icon: Icon(
+              state.isEnabled ? Icons.volume_up : Icons.volume_off,
+              color: state.isEnabled ? Colors.white : Colors.white38,
+            ),
+            onPressed: () => context.read<VoiceCubit>().toggle(),
+          ),
+        );
+      },
     );
   }
 }
@@ -29,19 +32,22 @@ class VoiceKillSwitchFAB extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final voice = context.watch<VoiceProvider>();
-    final isOn  = voice.isEnabled;
-
-    return FloatingActionButton.small(
-      heroTag: heroTag,
-      backgroundColor: isOn ? Colors.teal.withValues(alpha: 0.85) : Colors.grey.shade600,
-      tooltip: isOn ? 'إيقاف الصوت' : 'تشغيل الصوت',
-      onPressed: () => context.read<VoiceProvider>().toggle(),
-      child: Icon(
-        isOn ? Icons.volume_up : Icons.volume_off,
-        color: Colors.white,
-        size: 20,
-      ),
+    return BlocBuilder<VoiceCubit, VoiceState>(
+      builder: (context, state) {
+        final isOn = state.isEnabled;
+        return FloatingActionButton.small(
+          heroTag: heroTag,
+          backgroundColor:
+              isOn ? Colors.teal.withValues(alpha: 0.85) : Colors.grey.shade600,
+          tooltip: isOn ? 'إيقاف الصوت' : 'تشغيل الصوت',
+          onPressed: () => context.read<VoiceCubit>().toggle(),
+          child: Icon(
+            isOn ? Icons.volume_up : Icons.volume_off,
+            color: Colors.white,
+            size: 20,
+          ),
+        );
+      },
     );
   }
 }
@@ -52,23 +58,26 @@ class VoiceToggleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final voice = context.watch<VoiceProvider>();
-    final cs    = Theme.of(context).colorScheme;
-    return Card(
-      child: SwitchListTile(
-        secondary: Icon(
-          voice.isEnabled ? Icons.volume_up : Icons.volume_off,
-          color: voice.isEnabled ? cs.primary : Colors.grey,
-        ),
-        title: const Text('المساعد الصوتي',
-            style: TextStyle(fontFamily: 'Arial')),
-        subtitle: Text(
-          voice.isEnabled ? 'مفعّل' : 'معطّل',
-          style: const TextStyle(fontFamily: 'Arial', fontSize: 12),
-        ),
-        value: voice.isEnabled,
-        onChanged: (_) => context.read<VoiceProvider>().toggle(),
-      ),
+    return BlocBuilder<VoiceCubit, VoiceState>(
+      builder: (context, state) {
+        final cs = Theme.of(context).colorScheme;
+        return Card(
+          child: SwitchListTile(
+            secondary: Icon(
+              state.isEnabled ? Icons.volume_up : Icons.volume_off,
+              color: state.isEnabled ? cs.primary : Colors.grey,
+            ),
+            title: const Text('المساعد الصوتي',
+                style: TextStyle(fontFamily: 'Arial')),
+            subtitle: Text(
+              state.isEnabled ? 'مفعّل' : 'معطّل',
+              style: const TextStyle(fontFamily: 'Arial', fontSize: 12),
+            ),
+            value: state.isEnabled,
+            onChanged: (_) => context.read<VoiceCubit>().toggle(),
+          ),
+        );
+      },
     );
   }
 }

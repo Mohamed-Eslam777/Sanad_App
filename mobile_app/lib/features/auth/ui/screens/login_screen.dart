@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import 'package:mobile_app/core/di/locator.dart';
-import 'package:mobile_app/core/providers/voice_provider.dart';
+import 'package:mobile_app/core/cubits/voice_cubit.dart';
 import 'package:mobile_app/core/services/tts_service.dart';
 import 'package:mobile_app/features/auth/logic/cubit/forgot_password_cubit.dart';
 import 'package:mobile_app/features/auth/logic/cubit/login_cubit.dart';
@@ -54,7 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       // 2. Auto-announce screen if voice is enabled
       if (!mounted) return;
-      final voiceEnabled = context.read<VoiceProvider>().isEnabled;
+      final voiceEnabled = context.read<VoiceCubit>().isEnabled;
       if (voiceEnabled) {
         await TtsService().speak(
           'مرحبًا بك في شاشة سند. شاشة تسجيل الدخول. '

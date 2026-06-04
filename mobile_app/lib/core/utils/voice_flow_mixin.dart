@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:mobile_app/core/providers/voice_provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:mobile_app/core/cubits/voice_cubit.dart';
 import 'package:mobile_app/core/services/dialogue_controller.dart';
 import 'package:mobile_app/core/services/tts_service.dart';
 
@@ -38,7 +38,7 @@ mixin VoiceFlowMixin<T extends StatefulWidget> on State<T> {
   String get pageInstructions => '';
 
   bool get _voiceEnabled {
-    try { return context.read<VoiceProvider>().isEnabled; }
+    try { return context.read<VoiceCubit>().isEnabled; }
     catch (_) { return false; }
   }
 

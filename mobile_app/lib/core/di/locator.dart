@@ -18,6 +18,9 @@ import 'package:mobile_app/core/services/location_service.dart';
 import 'package:mobile_app/core/services/notification_service.dart';
 import 'package:mobile_app/core/services/tts_service.dart';
 import 'package:mobile_app/core/services/websocket_service.dart';
+import 'package:mobile_app/core/cubits/locale_cubit.dart';
+import 'package:mobile_app/core/cubits/theme_cubit.dart';
+import 'package:mobile_app/core/cubits/voice_cubit.dart';
 
 /// Global service locator instance.
 final GetIt locator = GetIt.instance;
@@ -54,6 +57,11 @@ void setupLocator() {
   locator.registerLazySingleton<AuthRepository>(
     () => AuthRepository(),
   );
+  // Wire the 401-refresh callback so ApiClient can silently refresh expired
+  // access tokens via AuthRepository without a direct construction-time dep.
+  locator<ApiClient>().setRefreshCallback(
+    () => locator<AuthRepository>().refreshAccessToken(),
+  );
   locator.registerLazySingleton<ChatRepository>(
     () => ChatRepository(apiClient: locator<ApiClient>()),
   );
@@ -65,6 +73,12 @@ void setupLocator() {
   );
 
   // ── Cubits / ViewModels ─────────────────────────────────────────────────
+  // Cross-cutting app-level Cubits (locale, theme, voice) are singletons so
+  // every screen shares the same state instance.
+  locator.registerLazySingleton<LocaleCubit>(() => LocaleCubit());
+  locator.registerLazySingleton<ThemeCubit>(() => ThemeCubit());
+  locator.registerLazySingleton<VoiceCubit>(() => VoiceCubit());
+
   locator.registerFactory<AccessibilityCubit>(
     () => AccessibilityCubit(),
   );

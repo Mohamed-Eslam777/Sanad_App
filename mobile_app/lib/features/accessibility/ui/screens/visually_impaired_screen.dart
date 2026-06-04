@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import 'package:mobile_app/core/providers/voice_provider.dart';
+import 'package:mobile_app/core/cubits/voice_cubit.dart';
 import 'package:mobile_app/core/services/sanad_assistant_service.dart';
 import 'package:mobile_app/core/services/tts_service.dart';
 import 'package:mobile_app/features/accessibility/logic/cubit/accessibility_cubit.dart';
@@ -36,7 +36,7 @@ class _VisuallyImpairedScreenState extends State<VisuallyImpairedScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final voiceEnabled = context.read<VoiceProvider>().isEnabled;
+      final voiceEnabled = context.read<VoiceCubit>().isEnabled;
       context
           .read<AccessibilityCubit>()
           .setVoiceEnabled(enabled: voiceEnabled);

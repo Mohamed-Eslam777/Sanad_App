@@ -6,8 +6,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:mobile_app/core/config/api_constants.dart';
-import 'package:mobile_app/core/providers/locale_provider.dart';
-import 'package:mobile_app/core/providers/theme_provider.dart';
+import 'package:mobile_app/core/cubits/locale_cubit.dart';
+import 'package:mobile_app/core/cubits/theme_cubit.dart';
 import 'package:mobile_app/core/di/locator.dart';
 import 'package:mobile_app/core/navigation/app_router.dart';
 import 'package:mobile_app/features/auth/data/repositories/auth_repository.dart';
@@ -175,7 +175,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
 
   Widget _buildLanguageSection() {
     final l10n = AppLocalizations.of(context)!;
-    final localeProvider = context.watch<LocaleProvider>();
+    final localeState = context.watch<LocaleCubit>().state;
 
     return _settingsCard(
       child: Column(
@@ -188,9 +188,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               Expanded(
                 child: LanguageButton(
                   label: l10n.arabic,
-                  isSelected: localeProvider.isArabic,
+                  isSelected: localeState.isArabic,
                   onTap: () => context
-                      .read<LocaleProvider>()
+                      .read<LocaleCubit>()
                       .setLocale(const Locale('ar')),
                 ),
               ),
@@ -198,9 +198,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               Expanded(
                 child: LanguageButton(
                   label: l10n.english,
-                  isSelected: !localeProvider.isArabic,
+                  isSelected: !localeState.isArabic,
                   onTap: () => context
-                      .read<LocaleProvider>()
+                      .read<LocaleCubit>()
                       .setLocale(const Locale('en')),
                 ),
               ),
@@ -212,7 +212,8 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   }
 
   Widget _buildDarkModeSection() {
-    final themeProvider = context.watch<ThemeProvider>();
+    final themeMode = context.watch<ThemeCubit>().state;
+    final isDark = themeMode == ThemeMode.dark;
     final cs = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
 
@@ -220,14 +221,14 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       child: Row(
         children: [
           Icon(
-            themeProvider.isDark ? Icons.dark_mode : Icons.light_mode,
+            isDark ? Icons.dark_mode : Icons.light_mode,
             color: cs.primary,
             size: 24,
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              themeProvider.isDark ? l10n.darkMode : l10n.lightMode,
+              isDark ? l10n.darkMode : l10n.lightMode,
               style: GoogleFonts.cairo(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
@@ -236,9 +237,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             ),
           ),
           Switch.adaptive(
-            value: themeProvider.isDark,
+            value: isDark,
             activeThumbColor: cs.primary,
-            onChanged: (val) => context.read<ThemeProvider>().setDark(val),
+            onChanged: (val) => context.read<ThemeCubit>().setDark(val),
           ),
         ],
       ),
