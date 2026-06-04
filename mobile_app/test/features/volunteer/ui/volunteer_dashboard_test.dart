@@ -7,8 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:provider/provider.dart';
-
+import 'package:mobile_app/core/cubits/voice_cubit.dart';
 import 'package:mobile_app/core/services/websocket_service.dart';
 import 'package:mobile_app/features/volunteer/data/repositories/volunteer_repository.dart';
 import 'package:mobile_app/features/volunteer/logic/cubit/volunteer_dashboard_cubit.dart';
@@ -17,7 +16,6 @@ import 'package:mobile_app/features/volunteer/ui/screens/volunteer_dashboard.dar
 import 'package:mobile_app/l10n/generated/app_localizations.dart';
 import 'package:mobile_app/shared/models/help_request_model.dart';
 import 'package:mobile_app/shared/models/user_model.dart';
-import 'package:mobile_app/core/providers/voice_provider.dart';
 
 // ---------------------------------------------------------------------------
 // Mock WebSocket service via mocktail.
@@ -139,23 +137,21 @@ Future<void> _pumpDashboard(
   required _TestableVolunteerDashboardCubit cubit,
 }) async {
   await tester.pumpWidget(
-    MultiProvider(
+    MultiBlocProvider(
       providers: [
-        ChangeNotifierProvider<VoiceProvider>(create: (_) => VoiceProvider()),
+        BlocProvider<VoiceCubit>(create: (_) => VoiceCubit()),
+        BlocProvider<VolunteerDashboardCubit>.value(value: cubit),
       ],
-      child: BlocProvider<VolunteerDashboardCubit>.value(
-        value: cubit,
-        child: MaterialApp(
-          locale: const Locale('ar'),
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-          ],
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: VolunteerDashboard(user: _testUser),
-        ),
+      child: MaterialApp(
+        locale: const Locale('ar'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: VolunteerDashboard(user: _testUser),
       ),
     ),
   );

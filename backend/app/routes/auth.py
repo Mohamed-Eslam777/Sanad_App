@@ -5,7 +5,7 @@ import asyncio
 import logging
 import os
 import uuid
-import random
+import secrets
 from datetime import datetime, timedelta
 from app.database import get_session, engine
 from app.models.user import User
@@ -264,7 +264,7 @@ async def forgot_password(request: Request, phone_number: str = Form(...)):
         )
         session.exec(expired_stmt)
 
-        otp_code = str(random.randint(100000, 999999))
+        otp_code = f"{secrets.randbelow(900000) + 100000}"
         expires_at = datetime.now() + timedelta(minutes=5)
 
         reset_entry = PasswordReset(phone_number=phone_number, otp_code=otp_code, expires_at=expires_at)
