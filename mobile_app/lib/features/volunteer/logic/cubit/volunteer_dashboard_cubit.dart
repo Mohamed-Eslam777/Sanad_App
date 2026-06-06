@@ -52,7 +52,9 @@ class VolunteerDashboardCubit extends Cubit<VolunteerDashboardState> {
     if (isClosed) return;
 
     if (requestsResult.isSuccess) {
-      final ratingData = ratingResult.isSuccess ? ratingResult.data as VolunteerRatingData : null;
+      final ratingData = (ratingResult.isSuccess && ratingResult.data is VolunteerRatingData)
+          ? ratingResult.data as VolunteerRatingData
+          : null;
       final reqs = requestsResult.data as List<dynamic> == [] ? [] : List.from(requestsResult.data!);
 
       if (reqs.isEmpty) {

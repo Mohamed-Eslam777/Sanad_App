@@ -1,12 +1,16 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'package:mobile_app/core/config/api_constants.dart';
+import 'package:mobile_app/core/di/locator.dart';
+import 'package:mobile_app/core/services/api_service.dart';
 import 'package:mobile_app/core/utils/image_utils.dart';
 
 /// Generic result wrapper for auth operations.
@@ -74,6 +78,9 @@ class AuthRepository {
         
         if (data['access_token'] != null) {
           await _storage.write(key: 'access_token', value: data['access_token']);
+        }
+        if (data['refresh_token'] != null) {
+          await _storage.write(key: 'refresh_token', value: data['refresh_token']);
         }
         
         return AuthResult.success(data);
@@ -150,13 +157,16 @@ class AuthRepository {
         contentType: _resolveMediaType(uploadSelfieExt),
       ));
 
-      final response = await request.send();
+      final streamedResponse = await request.send();
+      final responseBody = await streamedResponse.stream.bytesToString();
 
-      if (response.statusCode == 200) {
+      if (streamedResponse.statusCode == 200 || streamedResponse.statusCode == 201) {
         return AuthResult.success();
       }
+      debugPrint('REGISTER ERROR: ${streamedResponse.statusCode} — $responseBody');
       return AuthResult.failure('register_failed');
-    } catch (_) {
+    } catch (e) {
+      debugPrint('REGISTER ERROR: exception — $e');
       return AuthResult.failure('connection_error');
     }
   }
@@ -258,10 +268,58 @@ class AuthRepository {
     }
   }
 
+  // ── Token Refresh ─────────────────────────────────────────────────────
+
+  /// Exchanges the stored refresh token for a new access + refresh token pair.
+  ///
+  /// Returns `true` on success (new tokens are persisted). Returns `false`
+  /// when no refresh token is stored or the server rejects the token.
+  Future<bool> refreshAccessToken() async {
+    try {
+      final refreshToken = await _storage.read(key: 'refresh_token');
+      if (refreshToken == null) return false;
+      final response = await locator<ApiClient>().postJson(
+        '/auth/refresh',
+        {'refresh_token': refreshToken},
+      );
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['access_token'] != null) {
+          await _storage.write(key: 'access_token', value: data['access_token']);
+        }
+        if (data['refresh_token'] != null) {
+          await _storage.write(key: 'refresh_token', value: data['refresh_token']);
+        }
+        return true;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   // ── Logout ────────────────────────────────────────────────────────────
-  
-  /// Clears the stored access token and any other session data.
+
+  /// Revokes the refresh token server-side, then wipes all local session data.
+  ///
+  /// The server call is best-effort — local tokens are always cleared even if
+  /// the network request fails.
   Future<void> logout() async {
-    await _storage.delete(key: 'access_token');
+    try {
+      final refreshToken = await _storage.read(key: 'refresh_token');
+      final accessToken = await _storage.read(key: 'access_token');
+      if (refreshToken != null && accessToken != null) {
+        await locator<ApiClient>().postJson(
+          '/auth/logout',
+          {'refresh_token': refreshToken},
+          token: accessToken,
+        );
+      }
+    } catch (_) {
+      // best-effort
+    } finally {
+      await _storage.delete(key: 'access_token');
+      await _storage.delete(key: 'refresh_token');
+    }
   }
 }

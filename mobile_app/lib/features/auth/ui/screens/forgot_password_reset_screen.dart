@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:mobile_app/features/auth/logic/cubit/forgot_password_cubit.dart';
 import 'package:mobile_app/features/auth/logic/cubit/forgot_password_state.dart';
-import 'package:mobile_app/features/auth/ui/screens/login_screen.dart';
 import 'package:mobile_app/l10n/generated/app_localizations.dart';
 
 /// Step 3 of forgot-password flow — set new password.
@@ -70,11 +70,7 @@ class _ForgotPasswordResetScreenState
                 style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
               ),
             ));
-            Navigator.pushAndRemoveUntil(
-              context,
-              MaterialPageRoute(builder: (_) => const LoginScreen()),
-              (Route<dynamic> route) => false,
-            );
+            context.go('/login');
 
           case ForgotPasswordStatus.failure:
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(

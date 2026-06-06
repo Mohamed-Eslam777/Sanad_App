@@ -463,13 +463,34 @@ class _RegisterScreenState extends State<RegisterScreen> with VoiceFlowMixin {
             return null;
           },
         ),
-        _field(
-          controller: _passwordCtrl,
-          label: l10n.passwordLabel,
-          icon: Icons.lock,
-          obscureText: true,
-          validator: (v) =>
-              (v?.length ?? 0) < 6 ? l10n.errorPasswordShort : null,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _field(
+              controller: _passwordCtrl,
+              label: l10n.passwordLabel,
+              icon: Icons.lock,
+              obscureText: true,
+              validator: (v) =>
+                  (v?.length ?? 0) < 6 ? l10n.errorPasswordShort : null,
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                const Icon(Icons.info_outline, size: 14, color: Colors.grey),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    'Min 8 chars, uppercase, lowercase, number & special character',
+                    style: GoogleFonts.cairo(
+                      fontSize: 11,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
         _field(
           controller: _confirmCtrl,

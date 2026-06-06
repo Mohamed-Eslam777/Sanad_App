@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -91,6 +92,7 @@ class RegisterCubit extends Cubit<RegisterState> {
     if (result.isSuccess) {
       emit(state.copyWith(status: RegisterStatus.success));
     } else {
+      debugPrint('REGISTER CUBIT ERROR: ${result.errorMessage}');
       emit(state.copyWith(
         status: RegisterStatus.failure,
         errorMessage: result.errorMessage ?? 'register_failed',
