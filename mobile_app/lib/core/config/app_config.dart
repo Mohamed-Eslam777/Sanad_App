@@ -12,7 +12,7 @@ class AppConfig {
   // ── API ──────────────────────────────────────────────────────────────────
 
   static String get apiBaseUrl =>
-      dotenv.env['API_BASE_URL'] ?? 'http://127.0.0.1:8000';
+      dotenv.env['API_BASE_URL'] ?? 'http://10.0.2.2:8000';
 
   // ── Secrets ──────────────────────────────────────────────────────────────
 
@@ -44,7 +44,7 @@ class AppConfig {
   /// Loads the `.env` asset and logs key config values in debug mode.
   static Future<void> initialize() async {
     try {
-      await dotenv.load(fileName: 'app_config.env');
+      await dotenv.load(fileName: 'assets/app_config.env');
       if (kDebugMode) {
         debugPrint('✅ Config loaded — API: $apiBaseUrl');
         debugPrint(
@@ -54,7 +54,7 @@ class AppConfig {
     } catch (e) {
       if (kDebugMode) {
         debugPrint('⚠️ Could not load app_config.env — using defaults.');
-        debugPrint('Error: $e');
+        debugPrint('! Could not load app_config.env: ${e.toString()}');
       }
     }
   }
