@@ -6,13 +6,11 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:mobile_app/core/di/locator.dart';
 import 'package:mobile_app/core/cubits/voice_cubit.dart';
 import 'package:mobile_app/core/services/tts_service.dart';
-import 'package:mobile_app/features/auth/logic/cubit/forgot_password_cubit.dart';
 import 'package:mobile_app/features/auth/logic/cubit/login_cubit.dart';
 import 'package:mobile_app/features/auth/logic/cubit/login_state.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:mobile_app/core/navigation/app_router.dart';
-import 'package:mobile_app/features/auth/ui/screens/forgot_password_phone_screen.dart';
 import 'package:mobile_app/features/admin/ui/screens/admin_dashboard_screen.dart';
 import 'package:mobile_app/features/admin/logic/cubit/admin_dashboard_cubit.dart';
 import 'package:mobile_app/features/admin/data/repositories/admin_repository.dart';
@@ -298,15 +296,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     // Forgot password
                     TextButton(
-                      onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => BlocProvider(
-                                    create: (_) =>
-                                        locator<ForgotPasswordCubit>(),
-                                    child:
-                                        const ForgotPasswordPhoneScreen(),
-                                  ))),
+                      onPressed: () => context.go(AppRouter.forgotPassword),
                       child: Text(l10n.forgotPasswordLink,
                           style: GoogleFonts.cairo(
                               fontSize: 15,
