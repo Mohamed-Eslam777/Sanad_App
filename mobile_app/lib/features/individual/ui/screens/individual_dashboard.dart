@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile_app/core/di/locator.dart';
 import 'package:mobile_app/core/services/location_service.dart';
 import 'package:mobile_app/core/utils/accessibility_mixin.dart';
-import 'package:mobile_app/features/auth/ui/screens/login_screen.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mobile_app/features/individual/logic/cubit/individual_dashboard_cubit.dart';
 import 'package:mobile_app/features/individual/logic/cubit/individual_dashboard_state.dart';
 import 'package:mobile_app/features/individual/ui/widgets/create_request_dialog.dart';
@@ -237,11 +237,7 @@ class _IndividualDashboardState extends State<IndividualDashboard> with Accessib
             leading: const Icon(Icons.logout, color: Colors.red),
             title: Text(l10n.logout, style: GoogleFonts.cairo(fontWeight: FontWeight.bold, color: Colors.red)),
             onTap: () {
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-                (route) => false,
-              );
+              context.go('/login');
             },
           ),
           const SizedBox(height: 20),
