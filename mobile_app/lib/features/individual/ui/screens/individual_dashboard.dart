@@ -59,7 +59,9 @@ class _IndividualDashboardState extends State<IndividualDashboard> with Accessib
           children: [
             const Icon(Icons.warning_amber_rounded, color: Colors.red),
             const SizedBox(width: 8),
-            Text(l10n.confirmCancelTitle, style: GoogleFonts.cairo(fontWeight: FontWeight.bold)),
+            Flexible(
+              child: Text(l10n.confirmCancelTitle, style: GoogleFonts.cairo(fontWeight: FontWeight.bold)),
+            ),
           ],
         ),
         content: Text(dialogContent, style: GoogleFonts.cairo()),
