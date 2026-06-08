@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_app/l10n/generated/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:mobile_app/core/config/api_constants.dart';
+import 'package:mobile_app/core/di/locator.dart';
+import 'package:mobile_app/core/services/api_service.dart';
 
 class VolunteerStatsCard extends StatefulWidget {
   final int volunteerId;
@@ -32,7 +33,11 @@ class _VolunteerStatsCardState extends State<VolunteerStatsCard> {
     });
 
     try {
-      final response = await http.get(
+      // Use ApiClient (the app-wide authenticated HTTP client) instead of the
+      // bare http package, so the Bearer token is included in the request.
+      // This is consistent with all other API calls in the project and ensures
+      // the ban-check middleware can correctly identify the caller.
+      final response = await locator<ApiClient>().get(
         Uri.parse(ApiConstants.volunteerStatsUrl(widget.volunteerId)),
       );
 
@@ -144,8 +149,10 @@ class _VolunteerStatsCardState extends State<VolunteerStatsCard> {
 
     if (stats == null) return const SizedBox.shrink();
 
-    final int completedCount = stats!['completed_count'] ?? 0;
-    final int totalIncoming = stats!['total_incoming'] ?? 0;
+    // Field names match the backend /volunteer/stats/{volunteer_id} response schema:
+    // { "completed_requests": int, "active_requests": int, "rating": double }
+    final int completedCount = stats!['completed_requests'] ?? 0;
+    final int totalIncoming = stats!['active_requests'] ?? 0;
 
     return Card(
       elevation: 4,
