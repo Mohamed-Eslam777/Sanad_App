@@ -85,11 +85,31 @@ class WebSocketService {
       // Create WebSocket channel
       _channel = WebSocketChannel.connect(Uri.parse(wsUrl));
 
-      // Send JWT as FIRST message immediately after connection,
-      // before any stream listeners or other messages.
+      // ── Bug fix: await handshake before writing ───────────────────────────
+      // On Android physical devices WebSocketChannel.connect() returns before
+      // the TCP/TLS+WS handshake completes. Writing to sink.add() before
+      // awaiting _channel.ready means the token frame may be sent before the
+      // server's receiver is active, which causes a JWTError on the backend
+      // and a 1008 Policy Violation close. Awaiting `ready` ensures the full
+      // handshake is done before we write the auth token as the first frame.
+      try {
+        await _channel!.ready;
+      } catch (e) {
+        // Handshake failed (e.g. server unreachable, TLS error).
+        // Route through the normal error path so reconnect logic applies.
+        debugPrint('❌ WebSocket handshake failed: $e');
+        _updateStatus(WebSocketConnectionStatus.disconnected);
+        onError?.call(e.toString());
+        _scheduleReconnect();
+        return;
+      }
+
+      // Send JWT as FIRST message immediately after handshake is complete.
+      // The backend expects a raw JWT token (no 'Bearer ' prefix) as the
+      // very first text frame within 10 seconds of accepting the connection.
       if (token != null && token.isNotEmpty) {
         _channel!.sink.add(token);
-        debugPrint('🔑 Auth token sent as first message');
+        debugPrint('🔑 Auth token sent as first message (post-handshake)');
       } else {
         debugPrint('⚠️ No access_token found — server may reject connection');
       }
@@ -223,9 +243,13 @@ class WebSocketService {
     final closeReason = _channel?.closeReason ?? '';
     debugPrint('🔌 WebSocket connection closed — code: $closeCode, reason: $closeReason');
 
-    // Auth failure: backend rejects the token with close code 4001
-    if (closeCode == 4001) {
-      debugPrint('🚫 WebSocket auth failed: $closeReason');
+    // Auth failure: backend rejects the token with close code 4001 (custom)
+    // or 1008 (WS_1008_POLICY_VIOLATION — standard RFC 6455 policy violation,
+    // also used by the backend when JWT user_id doesn't match the URL param).
+    // Do NOT reconnect on auth errors — the token won't become valid by itself
+    // and reconnect loops would hammer the server with rejected connections.
+    if (closeCode == 4001 || closeCode == 1008) {
+      debugPrint('🚫 WebSocket auth rejected (code $closeCode): $closeReason');
       _shouldReconnect = false;
       onError?.call('WebSocket authentication failed — please log in again.');
       _updateStatus(WebSocketConnectionStatus.disconnected);
