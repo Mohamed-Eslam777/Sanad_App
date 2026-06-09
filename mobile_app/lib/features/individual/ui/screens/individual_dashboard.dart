@@ -14,6 +14,7 @@ import 'package:mobile_app/features/profile/ui/screens/profile_settings_screen.d
 import 'package:mobile_app/l10n/generated/app_localizations.dart';
 import 'package:mobile_app/shared/dialogs/rating_dialog.dart';
 import 'package:mobile_app/shared/models/user_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class IndividualDashboard extends StatefulWidget {
   final UserModel user;
@@ -236,8 +237,11 @@ class _IndividualDashboardState extends State<IndividualDashboard> with Accessib
           ListTile(
             leading: const Icon(Icons.logout, color: Colors.red),
             title: Text(l10n.logout, style: GoogleFonts.cairo(fontWeight: FontWeight.bold, color: Colors.red)),
-            onTap: () {
-              context.go('/login');
+            onTap: () async {
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.remove('access_token');
+              await prefs.remove('user_id');
+              if (context.mounted) context.go('/login');
             },
           ),
           const SizedBox(height: 20),

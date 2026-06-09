@@ -2,12 +2,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile_app/core/di/locator.dart';
 import 'package:mobile_app/core/services/location_service.dart';
 import 'package:mobile_app/core/services/notification_service.dart';
 import 'package:mobile_app/core/utils/accessibility_mixin.dart';
-import 'package:mobile_app/features/auth/ui/screens/login_screen.dart';
 import 'package:mobile_app/features/profile/ui/screens/profile_settings_screen.dart';
 import 'package:mobile_app/features/profile/logic/cubit/profile_settings_cubit.dart';
 import 'package:mobile_app/features/volunteer/data/repositories/volunteer_repository.dart';
@@ -21,6 +21,7 @@ import 'package:mobile_app/l10n/generated/app_localizations.dart';
 import 'package:mobile_app/shared/models/user_model.dart';
 import 'package:mobile_app/shared/widgets/voice_toggle_button.dart';
 import 'package:mobile_app/shared/widgets/volunteer_stats_card.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class VolunteerDashboard extends StatefulWidget {
   final UserModel user;
@@ -330,12 +331,11 @@ class _VolunteerDashboardState extends State<VolunteerDashboard> with Accessibil
           ListTile(
             leading: const Icon(Icons.logout, color: Colors.red),
             title: Text(l10n.logout, style: GoogleFonts.cairo(fontWeight: FontWeight.bold, color: Colors.red)),
-            onTap: () {
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-                (route) => false,
-              );
+            onTap: () async {
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.remove('access_token');
+              await prefs.remove('user_id');
+              if (context.mounted) context.go('/login');
             },
           ),
           const SizedBox(height: 20),

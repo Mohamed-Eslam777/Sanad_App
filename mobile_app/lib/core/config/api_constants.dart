@@ -35,7 +35,7 @@ class ApiConstants {
 
   /// User Profile endpoints
   static String get userProfileUrl => '$baseUrl/users/me';
-  static String get updateUserProfileUrl => '$baseUrl/users/me';
+  static String updateUserProfileUrl(int userId) => '$baseUrl/users/me/$userId';
   static String volunteerProfileUrl(int userId) => '$baseUrl/users/$userId/profile';
   static String publicProfileUrl(int userId) => '$baseUrl/users/$userId/public_profile';
 

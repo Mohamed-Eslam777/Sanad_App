@@ -8,6 +8,8 @@ import 'package:mobile_app/features/admin/logic/cubit/admin_user_details_cubit.d
 import 'package:mobile_app/features/admin/ui/screens/admin_user_details_screen.dart';
 import 'package:mobile_app/l10n/generated/app_localizations.dart';
 
+const Color _kPrimaryTeal = Color(0xFF00897B);
+
 class AdminUserListTile extends StatelessWidget {
   final Map<String, dynamic> user;
   final bool isVolunteer;
@@ -26,6 +28,7 @@ class AdminUserListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final bool isActive = user['is_active'] ?? true;
+    final bool isVerified = isVolunteer && (user['is_verified'] ?? false);
     final double? avgRating = isVolunteer && user['avg_rating'] != null
         ? double.tryParse(user['avg_rating'].toString())
         : null;
@@ -34,11 +37,12 @@ class AdminUserListTile extends StatelessWidget {
         : 0;
 
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      shadowColor: Colors.black12,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(12),
         onTap: () {
           Navigator.push(
             context,
@@ -57,136 +61,174 @@ class AdminUserListTile extends StatelessWidget {
           );
         },
         child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              // ── Avatar ──────────────────────────────────────────────────
+              Stack(
+                clipBehavior: Clip.none,
                 children: [
                   CircleAvatar(
-                    radius: 30,
-                    backgroundColor: Colors.blueGrey.withValues(alpha: 0.1),
+                    radius: 28,
+                    backgroundColor: _kPrimaryTeal.withValues(alpha: 0.12),
                     backgroundImage: user['selfie_path'] != null
-                        ? NetworkImage(ApiConstants.getUploadedFileUrl(user['selfie_path']))
+                        ? NetworkImage(
+                            ApiConstants.getUploadedFileUrl(user['selfie_path']))
                         : null,
                     child: user['selfie_path'] == null
-                        ? const Icon(Icons.person, size: 30, color: Colors.blue)
+                        ? Icon(Icons.person,
+                            size: 28,
+                            color: _kPrimaryTeal.withValues(alpha: 0.7))
                         : null,
                   ),
-                  const SizedBox(width: 15),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                user['name'] ?? l10n.noName,
-                                style: GoogleFonts.cairo(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: isActive ? Colors.blueGrey[800] : Colors.grey[600],
-                                ),
-                              ),
-                            ),
-                            if (!isActive)
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.red,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  l10n.userBanned,
-                                  style: GoogleFonts.cairo(
-                                    fontSize: 11,
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            IconButton(
-                              icon: const Icon(Icons.delete, color: Colors.red, size: 20),
-                              onPressed: onDelete,
-                            ),
-                          ],
+                  // Banned badge overlay
+                  if (!isActive)
+                    Positioned(
+                      bottom: -2,
+                      right: -2,
+                      child: Container(
+                        padding: const EdgeInsets.all(2),
+                        decoration: const BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
                         ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            const Icon(Icons.phone, size: 14, color: Colors.grey),
-                            const SizedBox(width: 4),
-                            Text(
-                              user['phone'] ?? l10n.noPhone,
-                              style: GoogleFonts.cairo(fontSize: 13, color: Colors.grey[600]),
+                        child: const Icon(Icons.block,
+                            size: 12, color: Colors.white),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(width: 14),
+
+              // ── Name + Phone ─────────────────────────────────────────────
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            user['name'] ?? l10n.noName,
+                            style: GoogleFonts.cairo(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: isActive
+                                  ? const Color(0xFF263238)
+                                  : Colors.grey[500],
                             ),
-                          ],
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        // Verified / Unverified badge for volunteers
+                        if (isVolunteer) ...[
+                          const SizedBox(width: 6),
+                          _VerifiedBadge(isVerified: isVerified),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(Icons.phone_outlined,
+                            size: 13, color: Colors.grey[500]),
+                        const SizedBox(width: 4),
+                        Text(
+                          user['phone'] ?? l10n.noPhone,
+                          style: GoogleFonts.cairo(
+                            fontSize: 13,
+                            color: Colors.grey[600],
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                ],
-              ),
-              if (isVolunteer) ...[
-                const Divider(height: 24, thickness: 1),
-                Row(
-                  children: [
-                    const Icon(Icons.star, color: Colors.amber, size: 24),
-                    const SizedBox(width: 8),
-                    Text(
-                      avgRating != null && avgRating > 0 ? avgRating.toStringAsFixed(1) : l10n.other,
-                      style: GoogleFonts.cairo(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.blueGrey[800],
+                    // Rating row for volunteers
+                    if (isVolunteer &&
+                        avgRating != null &&
+                        avgRating > 0) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(Icons.star_rounded,
+                              size: 14, color: Colors.amber),
+                          const SizedBox(width: 3),
+                          Text(
+                            '${avgRating.toStringAsFixed(1)} ($ratingsCount ${l10n.ratings})',
+                            style: GoogleFonts.cairo(
+                              fontSize: 12,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    Text(
-                      ' ($ratingsCount ${l10n.ratings})',
-                      style: GoogleFonts.cairo(
-                        fontSize: 14,
-                        color: Colors.grey[600],
-                      ),
-                    ),
-                    const Spacer(),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: isActive ? Colors.red : Colors.green,
-                        side: BorderSide(color: isActive ? Colors.red : Colors.green),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      ),
-                      onPressed: onToggleStatus,
-                      icon: Icon(isActive ? Icons.block : Icons.check_circle_outline, size: 18),
-                      label: Text(
-                        isActive ? l10n.banUserAction : l10n.unbanUserAction,
-                        style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.bold),
-                      ),
-                    ),
+                    ],
                   ],
                 ),
-              ] else ...[
-                const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: isActive ? Colors.red : Colors.green,
-                      side: BorderSide(color: isActive ? Colors.red : Colors.green),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+
+              // ── Ban/Unban icon button ────────────────────────────────────
+              Tooltip(
+                message: isActive ? l10n.banUserAction : l10n.unbanUserAction,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: onToggleStatus,
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: isActive
+                          ? Colors.red.withValues(alpha: 0.08)
+                          : Colors.green.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                    onPressed: onToggleStatus,
-                    icon: Icon(isActive ? Icons.block : Icons.check_circle_outline, size: 18),
-                    label: Text(
-                      isActive ? l10n.banUserAction : l10n.unbanUserAction,
-                      style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.bold),
+                    child: Icon(
+                      isActive ? Icons.lock_outline : Icons.lock_open_outlined,
+                      size: 20,
+                      color: isActive ? Colors.red[600] : Colors.green[600],
                     ),
                   ),
                 ),
-              ],
+              ),
+
+              const SizedBox(width: 4),
+
+              // ── Navigate chevron ─────────────────────────────────────────
+              Icon(Icons.chevron_left,
+                  size: 20, color: Colors.grey[400]),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Small badge widget shown on volunteer tiles.
+class _VerifiedBadge extends StatelessWidget {
+  final bool isVerified;
+  const _VerifiedBadge({required this.isVerified});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: isVerified
+            ? Colors.green.withValues(alpha: 0.12)
+            : Colors.grey.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isVerified
+              ? Colors.green.withValues(alpha: 0.5)
+              : Colors.grey.withValues(alpha: 0.4),
+          width: 0.8,
+        ),
+      ),
+      child: Text(
+        isVerified ? 'موثق ✓' : 'غير موثق',
+        style: GoogleFonts.cairo(
+          fontSize: 10,
+          fontWeight: FontWeight.bold,
+          color: isVerified ? Colors.green[700] : Colors.grey[600],
         ),
       ),
     );

@@ -53,7 +53,7 @@ class ProfileRepository {
     XFile? selfieFile,
   }) async {
     try {
-      final uri = Uri.parse(ApiConstants.updateUserProfileUrl);
+      final uri = Uri.parse(ApiConstants.updateUserProfileUrl(userId));
 
       http.Response response;
 
