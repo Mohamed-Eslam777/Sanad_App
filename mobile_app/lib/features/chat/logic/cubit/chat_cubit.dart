@@ -21,7 +21,6 @@ class ChatCubit extends Cubit<ChatState> {
   final int currentUserId;
   final int otherUserId;
 
-  Timer? _pollingTimer;
 
   // Capture the singleton once so all references are to the same instance.
   final WebSocketService _webSocketService = WebSocketService();
@@ -53,10 +52,6 @@ class ChatCubit extends Cubit<ChatState> {
     );
 
     fetchMessages();
-    _pollingTimer = Timer.periodic(
-      const Duration(seconds: 3),
-      (_) => fetchMessages(silent: true),
-    );
 
     _wsStatusSubscription = _webSocketService.statusStream.listen((status) {
       debugPrint('🔌 Chat WS status → ${status.name}');
@@ -256,7 +251,6 @@ class ChatCubit extends Cubit<ChatState> {
 
   @override
   Future<void> close() {
-    _pollingTimer?.cancel();
     _typingTimer?.cancel();
     _wsStatusSubscription?.cancel();
     _wsMessageSubscription?.cancel();
