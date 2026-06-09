@@ -35,7 +35,7 @@ class WebSocketService {
   bool _shouldReconnect = true;
   int _reconnectAttempts = 0;
   static const int _maxReconnectAttempts = 5;
-  static const Duration _heartbeatInterval = Duration(seconds: 30);
+  static const Duration _heartbeatInterval = Duration(seconds: 15);
 
   final NotificationService _notificationService = NotificationService();
   
@@ -256,6 +256,14 @@ class WebSocketService {
       _stopHeartbeat();
       onDisconnected?.call();
       return;
+    }
+
+    // Server-side error (1011 = keepalive ping timeout or internal server error).
+    // This is a transient failure — always reconnect, and reset the attempt
+    // counter so a full backoff budget is available for the fresh session.
+    if (closeCode == 1011) {
+      debugPrint('⚠️ WebSocket closed with 1011 (server error / ping timeout) — will reconnect');
+      _reconnectAttempts = 0;
     }
 
     _updateStatus(WebSocketConnectionStatus.disconnected);

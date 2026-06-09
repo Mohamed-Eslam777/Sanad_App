@@ -88,7 +88,7 @@ async def websocket_notifications(websocket: WebSocket, user_id: int):
             await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
             return
             
-        if role not in ["volunteer", "individual"]:
+        if role not in ["volunteer", "individual", "needy"]:
             await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
             return
             
