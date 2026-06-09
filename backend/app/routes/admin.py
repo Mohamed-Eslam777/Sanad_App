@@ -193,7 +193,8 @@ async def get_user_details(user_id: int, current_user: dict = Depends(get_curren
             "id": user.id, "name": user.name, "email": user.email, "phone": user.phone,
             "role": user.role, "age": user.age, "gender": user.gender,
             "disability_type": user.disability_type, "selfie_path": user.selfie_path,
-            "id_card_path": user.id_card_path, "is_active": user.is_active, **additional_data
+            "id_card_path": user.id_card_path, "is_active": user.is_active,
+            "is_verified": user.is_verified, **additional_data
         }
 
 

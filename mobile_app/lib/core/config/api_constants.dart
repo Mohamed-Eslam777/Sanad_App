@@ -31,6 +31,7 @@ class ApiConstants {
   static String get adminStatisticsUrl => '$baseUrl/admin/statistics';
   static String toggleUserStatusUrl(int userId) => '$baseUrl/admin/toggle-user-status/$userId';
   static String deleteUserUrl(int userId) => '$baseUrl/users/$userId';
+  static String verifyVolunteerUrl(int userId) => '$baseUrl/admin/volunteers/$userId/verify';
 
   /// User Profile endpoints
   static String get userProfileUrl => '$baseUrl/users/me';

@@ -116,4 +116,21 @@ class AdminRepository {
       return AdminResult.failure('خطأ في الاتصال: $e');
     }
   }
+  /// Verifies a volunteer account (admin-only).
+  Future<AdminResult<void>> verifyVolunteer(int userId) async {
+    try {
+      final response = await _client.patch(
+        Uri.parse(ApiConstants.verifyVolunteerUrl(userId)),
+        headers: ApiConstants.adminHeaders,
+      );
+
+      if (response.statusCode == 200) {
+        return AdminResult.success(null);
+      } else {
+        return AdminResult.failure('فشل في توثيق المتطوع (${response.statusCode})');
+      }
+    } catch (e) {
+      return AdminResult.failure('خطأ في الاتصال: $e');
+    }
+  }
 }

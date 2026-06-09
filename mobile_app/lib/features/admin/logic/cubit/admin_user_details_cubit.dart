@@ -35,4 +35,20 @@ class AdminUserDetailsCubit extends Cubit<AdminUserDetailsState> {
   void clearError() {
     emit(state.copyWith(clearError: true));
   }
+
+  void clearSuccess() {
+    emit(state.copyWith(clearSuccess: true));
+  }
+
+  Future<void> verifyVolunteer(int userId) async {
+    final result = await _repository.verifyVolunteer(userId);
+
+    if (result.isSuccess) {
+      emit(state.copyWith(successMessage: 'تم توثيق المتطوع بنجاح'));
+      // Refresh so is_verified reflects the new value
+      fetchUserDetails();
+    } else {
+      emit(state.copyWith(errorMessage: result.error));
+    }
+  }
 }

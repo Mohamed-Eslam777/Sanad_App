@@ -43,7 +43,34 @@ class AdminUserDetailsScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: BlocBuilder<AdminUserDetailsCubit, AdminUserDetailsState>(
+      body: BlocConsumer<AdminUserDetailsCubit, AdminUserDetailsState>(
+        listener: (context, state) {
+          if (state.successMessage != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                backgroundColor: Colors.green,
+                content: Text(
+                  state.successMessage!,
+                  style: GoogleFonts.cairo(color: Colors.white),
+                ),
+              ),
+            );
+            context.read<AdminUserDetailsCubit>().clearSuccess();
+          }
+          if (state.errorMessage != null &&
+              state.status != AdminUserDetailsStatus.error) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                backgroundColor: Colors.red,
+                content: Text(
+                  state.errorMessage!,
+                  style: GoogleFonts.cairo(color: Colors.white),
+                ),
+              ),
+            );
+            context.read<AdminUserDetailsCubit>().clearError();
+          }
+        },
         builder: (context, state) {
           if (state.status == AdminUserDetailsStatus.loading) {
             return const Center(child: CircularProgressIndicator());
@@ -222,6 +249,70 @@ class AdminUserDetailsScreen extends StatelessWidget {
                 userDetails['disability_type'].toString().isNotEmpty) ...[
               const SizedBox(height: 12),
               _buildInfoRow(Icons.accessible, l10n.disabilityType, userDetails['disability_type']),
+            ],
+            // ── Verify button: volunteers who are not yet verified ──────────
+            if (userDetails['role'] == 'volunteer' &&
+                userDetails['is_verified'] == false) ...[
+              const SizedBox(height: 20),
+              const Divider(thickness: 1),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () async {
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: Text(
+                          'توثيق المتطوع',
+                          style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
+                        ),
+                        content: Text(
+                          'هل تريد توثيق هذا المتطوع؟ سيتمكن من الظهور في قائمة المتطوعين الموثقين.',
+                          style: GoogleFonts.cairo(),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: Text('إلغاء', style: GoogleFonts.cairo()),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: Text(
+                              'توثيق',
+                              style: GoogleFonts.cairo(
+                                color: Colors.green,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirmed == true && context.mounted) {
+                      context
+                          .read<AdminUserDetailsCubit>()
+                          .verifyVolunteer(userDetails['id']);
+                    }
+                  },
+                  icon: const Icon(Icons.verified_user, color: Colors.white),
+                  label: Text(
+                    'توثيق المتطوع',
+                    style: GoogleFonts.cairo(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green[700],
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ],
         ),
