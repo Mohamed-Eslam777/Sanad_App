@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, select, func
 from app.database import get_session, engine
 from app.models.user import User
-from app.models.help_request import HelpRequest
+from app.models.help_request import HelpRequest, HelpRequestStatus
 from app.security import get_current_user
 
 router = APIRouter()
@@ -24,7 +24,7 @@ async def get_volunteer_stats(
     completed_count = session.exec(
         select(func.count(HelpRequest.id)).where(
             HelpRequest.volunteer_id == volunteer_id,
-            HelpRequest.status == "completed"
+            HelpRequest.status == HelpRequestStatus.COMPLETED
         )
     ).one()
     
@@ -53,14 +53,14 @@ async def get_volunteer_stats_by_id(
     completed_count = session.exec(
         select(func.count(HelpRequest.id)).where(
             HelpRequest.volunteer_id == volunteer_id,
-            HelpRequest.status == "completed"
+            HelpRequest.status == HelpRequestStatus.COMPLETED
         )
     ).one()
 
     active_count = session.exec(
         select(func.count(HelpRequest.id)).where(
             HelpRequest.volunteer_id == volunteer_id,
-            HelpRequest.status == "active"
+            HelpRequest.status == HelpRequestStatus.ACCEPTED
         )
     ).one()
 

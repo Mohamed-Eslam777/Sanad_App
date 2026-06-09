@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -220,7 +221,7 @@ class _RegisterScreenState extends State<RegisterScreen> with VoiceFlowMixin {
               content: Text(l10n.successRegister),
             ));
             context.read<RegisterCubit>().resetStatus();
-            Navigator.pop(context); // back to login
+            context.go('/login'); // navigate to login via GoRouter
 
           case RegisterStatus.failure:
             // Dismiss loading if it was showing

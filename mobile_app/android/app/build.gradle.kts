@@ -32,7 +32,16 @@ android {
     }
 
     buildTypes {
-        release {
+        getByName("debug") {
+            // Only build for x86_64 on debug (emulator).
+            // This prevents CMake from configuring arm64-v8a and avoids
+            // the file-locking crash on Windows.
+            ndk {
+                abiFilters += setOf("x86_64")
+            }
+        }
+        getByName("release") {
+            // Release builds all ABIs for Play Store distribution.
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
