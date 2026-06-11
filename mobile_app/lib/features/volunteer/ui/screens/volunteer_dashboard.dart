@@ -8,6 +8,7 @@ import 'package:mobile_app/core/di/locator.dart';
 import 'package:mobile_app/core/services/location_service.dart';
 import 'package:mobile_app/core/services/notification_service.dart';
 import 'package:mobile_app/core/utils/accessibility_mixin.dart';
+import 'package:mobile_app/features/auth/data/repositories/auth_repository.dart';
 import 'package:mobile_app/features/profile/ui/screens/profile_settings_screen.dart';
 import 'package:mobile_app/features/profile/logic/cubit/profile_settings_cubit.dart';
 import 'package:mobile_app/features/volunteer/data/repositories/volunteer_repository.dart';
@@ -21,7 +22,6 @@ import 'package:mobile_app/l10n/generated/app_localizations.dart';
 import 'package:mobile_app/shared/models/user_model.dart';
 import 'package:mobile_app/shared/widgets/voice_toggle_button.dart';
 import 'package:mobile_app/shared/widgets/volunteer_stats_card.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class VolunteerDashboard extends StatefulWidget {
   final UserModel user;
@@ -162,7 +162,9 @@ class _VolunteerDashboardState extends State<VolunteerDashboard> with Accessibil
           body: Column(
             children: [
               // Volunteer Stats Card at the top
-              VolunteerStatsCard(volunteerId: widget.user.id),
+              IntrinsicHeight(
+                child: VolunteerStatsCard(volunteerId: widget.user.id),
+              ),
               
               // Existing requests list
               Expanded(
@@ -332,9 +334,10 @@ class _VolunteerDashboardState extends State<VolunteerDashboard> with Accessibil
             leading: const Icon(Icons.logout, color: Colors.red),
             title: Text(l10n.logout, style: GoogleFonts.cairo(fontWeight: FontWeight.bold, color: Colors.red)),
             onTap: () async {
-              final prefs = await SharedPreferences.getInstance();
-              await prefs.remove('access_token');
-              await prefs.remove('user_id');
+              // Use the canonical logout: clears FlutterSecureStorage tokens
+              // first (local, instant), then fires server revocation as
+              // fire-and-forget — navigation is never blocked by the network.
+              await locator<AuthRepository>().logout();
               if (context.mounted) context.go('/login');
             },
           ),
