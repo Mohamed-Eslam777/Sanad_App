@@ -5,6 +5,8 @@ import 'package:mobile_app/core/di/locator.dart';
 import 'package:mobile_app/core/services/location_service.dart';
 import 'package:mobile_app/core/utils/accessibility_mixin.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mobile_app/features/auth/data/repositories/auth_repository.dart';
+import 'package:mobile_app/features/individual/data/repositories/individual_repository.dart';
 import 'package:mobile_app/features/individual/logic/cubit/individual_dashboard_cubit.dart';
 import 'package:mobile_app/features/individual/logic/cubit/individual_dashboard_state.dart';
 import 'package:mobile_app/features/individual/ui/widgets/create_request_dialog.dart';
@@ -14,7 +16,6 @@ import 'package:mobile_app/features/profile/ui/screens/profile_settings_screen.d
 import 'package:mobile_app/l10n/generated/app_localizations.dart';
 import 'package:mobile_app/shared/dialogs/rating_dialog.dart';
 import 'package:mobile_app/shared/models/user_model.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class IndividualDashboard extends StatefulWidget {
   final UserModel user;
@@ -86,19 +87,32 @@ class _IndividualDashboardState extends State<IndividualDashboard> with Accessib
   }
 
   Future<void> _handleCompleteRequest(BuildContext context, int requestId, int volunteerId, String volunteerName) async {
-    // Show rating dialog first, then complete via cubit
-    final rated = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => RatingDialog(
-        requestId: requestId,
-        volunteerId: volunteerId,
-        volunteerName: volunteerName,
-      ),
-    );
+    final cubit = context.read<IndividualDashboardCubit>();
 
-    if (rated == true && context.mounted) {
-      context.read<IndividualDashboardCubit>().completeRequest(requestId);
+    // 1. Call the repository directly — no stream listening, no race conditions.
+    final result = await locator<IndividualRepository>().completeRequest(requestId);
+
+    if (!context.mounted) return;
+
+    if (result.isSuccess) {
+      // 3. Refresh dashboard in background so the list reflects COMPLETED status.
+      cubit.fetchDashboardData();
+
+      // 4. Show rating dialog immediately after the backend confirms success.
+      await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => RatingDialog(
+          requestId: requestId,
+          volunteerId: volunteerId,
+          volunteerName: volunteerName,
+        ),
+      );
+    } else {
+      cubit.emit(IndividualDashboardError(
+        errorMessage: result.error ?? 'حدث خطأ أثناء إكمال الطلب',
+      ));
+      cubit.fetchDashboardData();
     }
   }
 
@@ -238,9 +252,10 @@ class _IndividualDashboardState extends State<IndividualDashboard> with Accessib
             leading: const Icon(Icons.logout, color: Colors.red),
             title: Text(l10n.logout, style: GoogleFonts.cairo(fontWeight: FontWeight.bold, color: Colors.red)),
             onTap: () async {
-              final prefs = await SharedPreferences.getInstance();
-              await prefs.remove('access_token');
-              await prefs.remove('user_id');
+              // Use the canonical logout: clears FlutterSecureStorage tokens
+              // first (local, instant), then fires server revocation as
+              // fire-and-forget — navigation is never blocked by the network.
+              await locator<AuthRepository>().logout();
               if (context.mounted) context.go('/login');
             },
           ),
