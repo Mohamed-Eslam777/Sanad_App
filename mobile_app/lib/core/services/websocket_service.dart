@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:web_socket_channel/web_socket_channel.dart';
-import 'package:web_socket_channel/status.dart' as ws_status;
 import 'package:mobile_app/core/config/api_constants.dart';
 import 'package:mobile_app/core/services/notification_service.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -349,7 +348,11 @@ class WebSocketService {
     await _subscription?.cancel();
     _subscription = null;
     
-    await _channel?.sink.close(ws_status.goingAway);
+    try {
+      await _channel?.sink.close(1000);
+    } catch (e) {
+      debugPrint('⚠️ WebSocket close error (ignored): $e');
+    }
     _channel = null;
     
     debugPrint('✅ WebSocket disconnected');
