@@ -299,7 +299,10 @@ async def individual_respond_to_volunteer(
                 status_code=400,
                 detail=f"Invalid state transition. Request is currently {request.status}",
             )
-        
+
+        # Capture before any mutation so we always have the assigned volunteer.
+        notified_volunteer_id = request.volunteer_id
+
         if action == "accept":
             request.status = HelpRequestStatus.CONFIRMED
         elif action == "reject":
@@ -307,11 +310,56 @@ async def individual_respond_to_volunteer(
             request.status = HelpRequestStatus.PENDING
         else:
             raise HTTPException(status_code=400, detail="إجراء غير صحيح")
-        
+
         request.updated_at = datetime.now().isoformat()
         session.add(request)
         session.commit()
-        return {"status": "success", "message": "تم تحديث الطلب"}
+
+    # Session is fully committed and closed — safe to dispatch notifications.
+    if action == "accept":
+        async def _notify_accept():
+            await manager.send_personal_message(
+                {
+                    "type": "offer_accepted",
+                    "request_id": request_id,
+                    "message": "وافق الشخص المحتاج على عرضك",
+                },
+                notified_volunteer_id,
+            )
+            # FCM push — reaches volunteer even when app is backgrounded.
+            try:
+                from app.services.fcm_service import send_push_notification
+                with Session(engine) as session:
+                    volunteer = session.get(User, notified_volunteer_id)
+                    if volunteer and volunteer.fcm_token:
+                        await send_push_notification(
+                            fcm_token=volunteer.fcm_token,
+                            title="تم قبول عرضك",
+                            body="وافق الشخص المحتاج على مساعدتك",
+                            data={
+                                "type": "offer_accepted",
+                                "request_id": str(request_id),
+                            },
+                        )
+            except Exception as e:
+                import logging
+                logging.getLogger(__name__).error(f"FCM fallback failed (offer_accepted): {e}")
+
+        asyncio.create_task(_notify_accept())
+
+    elif action == "reject" and notified_volunteer_id is not None:
+        asyncio.create_task(
+            manager.send_personal_message(
+                {
+                    "type": "offer_rejected",
+                    "request_id": request_id,
+                    "message": "رفض الشخص المحتاج عرضك",
+                },
+                notified_volunteer_id,
+            )
+        )
+
+    return {"status": "success", "message": "تم تحديث الطلب"}
 
 
 @router.post("/help-requests/{request_id}/complete")
@@ -333,10 +381,46 @@ async def complete_request(
                 status_code=400,
                 detail=f"Invalid state transition. Request is currently {request.status}",
             )
-        
+
+        # Capture volunteer_id before the session closes.
+        notified_volunteer_id = request.volunteer_id
+
         request.status = HelpRequestStatus.COMPLETED
         request.updated_at = datetime.now().isoformat()
-        
+
         session.add(request)
         session.commit()
-        return {"status": "success", "message": "تم إكمال الطلب"}
+
+    # Session is fully committed and closed — safe to dispatch notifications.
+    if notified_volunteer_id is not None:
+        async def _notify_complete():
+            await manager.send_personal_message(
+                {
+                    "type": "request_completed",
+                    "request_id": request_id,
+                    "message": "تم إكمال الطلب بنجاح",
+                },
+                notified_volunteer_id,
+            )
+            # FCM push — reaches volunteer even when app is backgrounded.
+            try:
+                from app.services.fcm_service import send_push_notification
+                with Session(engine) as session:
+                    volunteer = session.get(User, notified_volunteer_id)
+                    if volunteer and volunteer.fcm_token:
+                        await send_push_notification(
+                            fcm_token=volunteer.fcm_token,
+                            title="تم إكمال الطلب",
+                            body="تم إكمال طلب المساعدة بنجاح",
+                            data={
+                                "type": "request_completed",
+                                "request_id": str(request_id),
+                            },
+                        )
+            except Exception as e:
+                import logging
+                logging.getLogger(__name__).error(f"FCM fallback failed (request_completed): {e}")
+
+        asyncio.create_task(_notify_complete())
+
+    return {"status": "success", "message": "تم إكمال الطلب"}

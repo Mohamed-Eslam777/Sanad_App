@@ -20,11 +20,11 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'PLACEHOLDER',
-    appId: '1:000000000000:android:0000000000000000000000',
-    messagingSenderId: '000000000000',
-    projectId: 'sanad-placeholder',
-    storageBucket: 'sanad-placeholder.appspot.com',
+    apiKey: 'AIzaSyAJEaeC3omtnGourP4bW3pQDwvf86qVzac',
+    appId: '1:461726410014:android:c6661b262829b3aeed150f',
+    messagingSenderId: '461726410014',
+    projectId: 'sanad-app-427a0',
+    storageBucket: 'sanad-app-427a0.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(

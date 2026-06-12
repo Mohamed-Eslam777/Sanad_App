@@ -64,13 +64,37 @@ async def send_message(
             "timestamp": new_message.timestamp if new_message.timestamp else None,
             "is_read": new_message.is_read
         }
-        
+
         import asyncio
         from app.services.notification import manager
         asyncio.create_task(manager.send_personal_message(
             {"type": "new_chat_message", "data": message_details},
             receiver_id
         ))
+
+        # FCM push fallback — reaches receiver even when app is backgrounded.
+        async def _send_chat_fcm():
+            try:
+                from app.services.fcm_service import send_push_notification
+                with Session(engine) as fcm_session:
+                    receiver = fcm_session.get(User, receiver_id)
+                    if receiver and receiver.fcm_token:
+                        fcm_body = text if text else "أرسل لك رسالة صوتية"
+                        await send_push_notification(
+                            fcm_token=receiver.fcm_token,
+                            title="رسالة جديدة",
+                            body=fcm_body,
+                            data={
+                                "type": "new_chat_message",
+                                "request_id": str(request_id),
+                                "sender_id": str(sender_id),
+                            },
+                        )
+            except Exception as e:
+                import logging
+                logging.getLogger(__name__).error(f"FCM fallback failed (new_chat_message): {e}")
+
+        asyncio.create_task(_send_chat_fcm())
 
         return {"status": "success", "message_id": new_message.id}
 
