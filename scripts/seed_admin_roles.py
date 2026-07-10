@@ -21,16 +21,18 @@ Local usage (Windows host, venv activated)
 
 Permissions matrix seeded
 ──────────────────────────
-| Resource      | super | verification | content | reports |
-|---------------|-------|-------------|---------|---------|
-| users         | V A D |  V           |  V      |  V      |
-| verifications | V A   |  V A         |         |         |
-| requests      | V A   |              |  V A    |         |
-| reports       | V A   |              |         |  V A    |
-| audit_logs    | V     |              |         |         |
-| settings      | V A D |              |         |         |
+| Resource      | verification | content | reports |
+|---------------|-------------|---------|--------|
+| users         |  V           |  V      |  V      |
+| verifications |  V A         |         |         |
+| requests      |              |  V A    |         |
+| reports       |              |         |  V A    |
+| audit_logs    |              |         |         |
+| settings      |              |         |         |
 
 Legend: V=can_view  A=can_action  D=can_delete
+Note: super_admin is resolved via SUPER_ADMIN_EMAIL env var (app/core/rbac.py)
+      and intentionally has NO row in admin_roles.
 """
 
 from __future__ import annotations
@@ -82,10 +84,6 @@ engine = create_engine(DATABASE_URL, echo=False)
 
 ROLES = [
     {
-        "name": "super_admin",
-        "description": "المشرف الأعلى — صلاحيات كاملة على جميع الموارد",
-    },
-    {
         "name": "verification_admin",
         "description": "مشرف التوثيق — مسؤول عن مراجعة وتوثيق المتطوعين",
     },
@@ -100,14 +98,10 @@ ROLES = [
 ]
 
 # Permissions matrix: (role_name, resource, can_view, can_action, can_delete)
+# super_admin is intentionally absent — identity resolved via SUPER_ADMIN_EMAIL
+# env var in app/core/rbac.py; a seeded row would create an out-of-sync
+# permission set that no code path uses.
 PERMISSIONS: list[tuple[str, str, bool, bool, bool]] = [
-    # super_admin — full access to everything
-    ("super_admin", "users",         True,  True,  True),
-    ("super_admin", "verifications", True,  True,  False),
-    ("super_admin", "requests",      True,  True,  False),
-    ("super_admin", "reports",       True,  True,  False),
-    ("super_admin", "audit_logs",    True,  False, False),
-    ("super_admin", "settings",      True,  True,  True),
     # verification_admin — view + action on users & verifications only
     ("verification_admin", "users",         True,  False, False),
     ("verification_admin", "verifications", True,  True,  False),

@@ -16,7 +16,16 @@ from app.security import SECRET_KEY, ALGORITHM
 
 _BAN_MESSAGE = "لقد تم حظر حسابك لسوء سلوكك"
 
-SAFE_PATHS = ("/uploads", "/docs", "/openapi", "/auth", "/login", "/register")
+SAFE_PATHS = (
+    "/uploads", "/docs", "/openapi",
+    "/auth/login", "/auth/register",
+    "/auth/forgot-password", "/auth/verify-otp", "/auth/reset-password",
+)
+# BUG-06 fix: "/auth" was previously listed as a bare prefix, allowing banned
+# users to hit /auth/refresh and /auth/logout without a ban check.
+# Only the five sub-paths above are reachable before a valid session exists.
+# /auth/refresh and /auth/logout must go through the ban check so a banned
+# user's refresh token is rejected.  /uploads is addressed separately (BUG-01).
 
 
 async def ban_check_middleware(request: Request, call_next):
