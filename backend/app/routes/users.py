@@ -251,10 +251,16 @@ async def delete_user(
     user_id: int,
     current_user: dict = Depends(get_current_user),
 ):
-    caller_id = int(current_user["sub"])
-    role = current_user.get("role")
+    """Self-delete: a user may only delete their own account.
 
-    if role != "admin" and caller_id != user_id:
+    Admin-initiated deletion (with RBAC, soft-delete, and audit trail) must
+    use DELETE /admin/users/{user_id} instead.  This endpoint no longer has
+    any admin-role bypass — passing an admin JWT for a different user_id
+    returns 403, identical to any other non-owner caller.
+    """
+    caller_id = int(current_user["sub"])
+
+    if caller_id != user_id:
         raise HTTPException(status_code=403, detail="Cannot delete another user's account")
 
     with Session(engine) as session:
