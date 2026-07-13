@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
+from app.core.rbac import AdminContext, require_permission
 from app.database import get_session
 from app.models.report import Report, ReportStatus
 from app.models.user import User
@@ -69,11 +70,13 @@ async def submit_report(
 async def list_reports(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=100),
-    current_user: dict = Depends(get_current_user),
+    admin: AdminContext = Depends(require_permission("reports", "view")),
     session: Session = Depends(get_session),
 ):
-    """Admin only — list all reports with pagination."""
-    _require_admin(current_user)
+    """Admin only — list all reports with pagination.
+
+    Permission: reports.view
+    """
     reports = session.exec(select(Report).offset(skip).limit(limit)).all()
     return reports
 
@@ -81,11 +84,13 @@ async def list_reports(
 @router.get("/{report_id}")
 async def get_report(
     report_id: int,
-    current_user: dict = Depends(get_current_user),
+    admin: AdminContext = Depends(require_permission("reports", "view")),
     session: Session = Depends(get_session),
 ):
-    """Admin only — retrieve a single report by ID."""
-    _require_admin(current_user)
+    """Admin only — retrieve a single report by ID.
+
+    Permission: reports.view
+    """
     report = session.get(Report, report_id)
     if not report:
         raise HTTPException(status_code=404, detail="البلاغ غير موجود")
@@ -96,11 +101,18 @@ async def get_report(
 async def resolve_report(
     report_id: int,
     body: ResolveBody = ResolveBody(),
-    current_user: dict = Depends(get_current_user),
+    admin: AdminContext = Depends(require_permission("reports", "action")),
     session: Session = Depends(get_session),
 ):
-    """Admin only — mark a report as resolved."""
-    _require_admin(current_user)
+    """Admin only — mark a report as resolved.
+
+    Permission: reports.action
+    Audit logging: not added — 'resolve' does not map to any of the 8 allowed
+    AuditActionType values (approve/reject/suspend/unsuspend/delete/warn/
+    message/verify). Adding 'approve' or 'reject' here would produce
+    misleading audit records. A new action_type ('resolve') should be added
+    to ck_audit_logs_action_type in a follow-up migration before logging.
+    """
     report = session.get(Report, report_id)
     if not report:
         raise HTTPException(status_code=404, detail="البلاغ غير موجود")
@@ -120,11 +132,17 @@ async def resolve_report(
 async def dismiss_report(
     report_id: int,
     body: ResolveBody = ResolveBody(),
-    current_user: dict = Depends(get_current_user),
+    admin: AdminContext = Depends(require_permission("reports", "action")),
     session: Session = Depends(get_session),
 ):
-    """Admin only — dismiss a report."""
-    _require_admin(current_user)
+    """Admin only — dismiss a report.
+
+    Permission: reports.action
+    Audit logging: not added — 'dismiss' does not map to any of the 8 allowed
+    AuditActionType values. See resolve_report docstring for the full rationale.
+    A new action_type ('dismiss') should be added to ck_audit_logs_action_type
+    in a follow-up migration before logging.
+    """
     report = session.get(Report, report_id)
     if not report:
         raise HTTPException(status_code=404, detail="البلاغ غير موجود")
