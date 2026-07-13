@@ -6,6 +6,8 @@ from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app.core.rbac import AdminContext, require_permission
+from app.middleware.audit_middleware import record_audit_action
+from app.models.admin_role import AuditActionType
 from app.database import get_session
 from app.models.report import Report, ReportStatus
 from app.models.user import User
@@ -107,11 +109,7 @@ async def resolve_report(
     """Admin only — mark a report as resolved.
 
     Permission: reports.action
-    Audit logging: not added — 'resolve' does not map to any of the 8 allowed
-    AuditActionType values (approve/reject/suspend/unsuspend/delete/warn/
-    message/verify). Adding 'approve' or 'reject' here would produce
-    misleading audit records. A new action_type ('resolve') should be added
-    to ck_audit_logs_action_type in a follow-up migration before logging.
+    Audit: resolve (written atomically in the same transaction as the status change)
     """
     report = session.get(Report, report_id)
     if not report:
@@ -123,6 +121,13 @@ async def resolve_report(
         report.admin_notes = body.admin_notes
 
     session.add(report)
+    record_audit_action(
+        session=session,
+        admin_id=admin.user.id,
+        action_type=AuditActionType.resolve,
+        target_user_id=report.reported_user_id,
+        details={"report_id": report_id},
+    )
     session.commit()
     session.refresh(report)
     return report
@@ -138,10 +143,7 @@ async def dismiss_report(
     """Admin only — dismiss a report.
 
     Permission: reports.action
-    Audit logging: not added — 'dismiss' does not map to any of the 8 allowed
-    AuditActionType values. See resolve_report docstring for the full rationale.
-    A new action_type ('dismiss') should be added to ck_audit_logs_action_type
-    in a follow-up migration before logging.
+    Audit: dismiss (written atomically in the same transaction as the status change)
     """
     report = session.get(Report, report_id)
     if not report:
@@ -153,6 +155,13 @@ async def dismiss_report(
         report.admin_notes = body.admin_notes
 
     session.add(report)
+    record_audit_action(
+        session=session,
+        admin_id=admin.user.id,
+        action_type=AuditActionType.dismiss,
+        target_user_id=report.reported_user_id,
+        details={"report_id": report_id},
+    )
     session.commit()
     session.refresh(report)
     return report

@@ -42,6 +42,8 @@ class AuditActionType(str, enum.Enum):
     warn      = "warn"
     message   = "message"
     verify    = "verify"
+    resolve   = "resolve"
+    dismiss   = "dismiss"
 
 
 # ---------------------------------------------------------------------------
