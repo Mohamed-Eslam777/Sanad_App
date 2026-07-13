@@ -1,11 +1,27 @@
+from typing import Optional
+
 from sqlmodel import SQLModel, Field
+from sqlalchemy import Column, ForeignKey
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+
+from app.models.admin_role import UserRole
+
 
 class User(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     name: str
     email: str = Field(index=True, unique=True)
     password: str  # Hashed password — NEVER expose in API responses
-    role: str  # 'volunteer' or 'needy'
+    role: UserRole  # 'individual', 'volunteer', or 'admin'
+    admin_role_id: Optional[str] = Field(
+        default=None,
+        sa_column=Column(
+            PG_UUID(as_uuid=False),
+            ForeignKey("admin_roles.id", ondelete="SET NULL", name="fk_user_admin_role_id"),
+            nullable=True,
+            index=True,
+        ),
+    )
     phone: str
     age: str
     gender: str

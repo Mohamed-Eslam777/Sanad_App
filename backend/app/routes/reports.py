@@ -5,6 +5,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
+from app.core.rbac import AdminContext, require_permission
+from app.middleware.audit_middleware import record_audit_action
+from app.models.admin_role import AuditActionType
 from app.database import get_session
 from app.models.report import Report, ReportStatus
 from app.models.user import User
@@ -69,11 +72,13 @@ async def submit_report(
 async def list_reports(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=100),
-    current_user: dict = Depends(get_current_user),
+    admin: AdminContext = Depends(require_permission("reports", "view")),
     session: Session = Depends(get_session),
 ):
-    """Admin only — list all reports with pagination."""
-    _require_admin(current_user)
+    """Admin only — list all reports with pagination.
+
+    Permission: reports.view
+    """
     reports = session.exec(select(Report).offset(skip).limit(limit)).all()
     return reports
 
@@ -81,11 +86,13 @@ async def list_reports(
 @router.get("/{report_id}")
 async def get_report(
     report_id: int,
-    current_user: dict = Depends(get_current_user),
+    admin: AdminContext = Depends(require_permission("reports", "view")),
     session: Session = Depends(get_session),
 ):
-    """Admin only — retrieve a single report by ID."""
-    _require_admin(current_user)
+    """Admin only — retrieve a single report by ID.
+
+    Permission: reports.view
+    """
     report = session.get(Report, report_id)
     if not report:
         raise HTTPException(status_code=404, detail="البلاغ غير موجود")
@@ -96,11 +103,14 @@ async def get_report(
 async def resolve_report(
     report_id: int,
     body: ResolveBody = ResolveBody(),
-    current_user: dict = Depends(get_current_user),
+    admin: AdminContext = Depends(require_permission("reports", "action")),
     session: Session = Depends(get_session),
 ):
-    """Admin only — mark a report as resolved."""
-    _require_admin(current_user)
+    """Admin only — mark a report as resolved.
+
+    Permission: reports.action
+    Audit: resolve (written atomically in the same transaction as the status change)
+    """
     report = session.get(Report, report_id)
     if not report:
         raise HTTPException(status_code=404, detail="البلاغ غير موجود")
@@ -111,6 +121,13 @@ async def resolve_report(
         report.admin_notes = body.admin_notes
 
     session.add(report)
+    record_audit_action(
+        session=session,
+        admin_id=admin.user.id,
+        action_type=AuditActionType.resolve,
+        target_user_id=report.reported_user_id,
+        details={"report_id": report_id},
+    )
     session.commit()
     session.refresh(report)
     return report
@@ -120,11 +137,14 @@ async def resolve_report(
 async def dismiss_report(
     report_id: int,
     body: ResolveBody = ResolveBody(),
-    current_user: dict = Depends(get_current_user),
+    admin: AdminContext = Depends(require_permission("reports", "action")),
     session: Session = Depends(get_session),
 ):
-    """Admin only — dismiss a report."""
-    _require_admin(current_user)
+    """Admin only — dismiss a report.
+
+    Permission: reports.action
+    Audit: dismiss (written atomically in the same transaction as the status change)
+    """
     report = session.get(Report, report_id)
     if not report:
         raise HTTPException(status_code=404, detail="البلاغ غير موجود")
@@ -135,6 +155,13 @@ async def dismiss_report(
         report.admin_notes = body.admin_notes
 
     session.add(report)
+    record_audit_action(
+        session=session,
+        admin_id=admin.user.id,
+        action_type=AuditActionType.dismiss,
+        target_user_id=report.reported_user_id,
+        details={"report_id": report_id},
+    )
     session.commit()
     session.refresh(report)
     return report
