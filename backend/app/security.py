@@ -3,6 +3,14 @@ Security utilities — uses bcrypt directly (no passlib) to avoid the
 72-byte limit error that passlib triggers during its internal backend check.
 """
 
+import os as _os
+from pathlib import Path as _Path
+from dotenv import load_dotenv as _load_dotenv
+
+# Load .env before any os.getenv() call in this module.
+# Resolve relative to this file so it works regardless of the process cwd.
+_load_dotenv(_Path(__file__).resolve().parent.parent / ".env")
+
 import bcrypt
 import hashlib
 import secrets

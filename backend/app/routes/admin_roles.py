@@ -16,12 +16,10 @@ Security model
 
 Audit logging
 ─────────────
-NOT implemented — none of the current AuditActionType values
-(approve/reject/suspend/unsuspend/delete/warn/message/verify/resolve/dismiss)
-maps cleanly to "assign_role" or "revoke_role". Adding a misleading
-action_type would degrade audit trail integrity. This is an explicit gap:
-a future migration should add 'assign_role' and 'revoke_role' to
-ck_audit_logs_action_type before wiring audit logging here.
+PATCH /admin/users/{user_id}/role writes an immutable audit log entry:
+  • assign_role — when granting a role (captures admin_id, target_user_id, role_id)
+  • revoke_role — when revoking a role (captures admin_id, target_user_id, prior role_id)
+Added via migration cabdd69bd0ff.
 """
 
 from __future__ import annotations
@@ -34,8 +32,9 @@ from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app.core.rbac import AdminContext, require_permission
+from app.middleware.audit_middleware import record_audit_action
 from app.database import get_session
-from app.models.admin_role import AdminPermission, AdminRole
+from app.models.admin_role import AdminPermission, AdminRole, AuditActionType
 from app.models.user import User
 
 logger = logging.getLogger(__name__)
@@ -180,9 +179,8 @@ def assign_user_role(
 
     Permission: settings.action
 
-    Audit logging: NOT added — no existing AuditActionType value maps
-    to 'assign_role' or 'revoke_role'. This is a documented gap.
-    A follow-up migration should add these values before enabling logging.
+    Audit: assign_role / revoke_role (written atomically in the same
+    transaction as the role change)
     """
     # Validate target user exists
     user = session.get(User, user_id)
@@ -212,6 +210,13 @@ def assign_user_role(
         user.role = "admin"
         user.admin_role_id = body.role_id
         session.add(user)
+        record_audit_action(
+            session=session,
+            admin_id=admin.user.id,
+            action_type=AuditActionType.assign_role,
+            target_user_id=user_id,
+            details={"role_id": body.role_id},
+        )
         session.commit()
         session.refresh(user)
 
@@ -228,9 +233,17 @@ def assign_user_role(
 
     else:
         # ── REVOKE: clear admin_role_id, revert role ────────────────────
+        previous_role_id = str(user.admin_role_id) if user.admin_role_id else None
         user.admin_role_id = None
         user.role = "individual"
         session.add(user)
+        record_audit_action(
+            session=session,
+            admin_id=admin.user.id,
+            action_type=AuditActionType.revoke_role,
+            target_user_id=user_id,
+            details={"role_id": previous_role_id},
+        )
         session.commit()
         session.refresh(user)
 
