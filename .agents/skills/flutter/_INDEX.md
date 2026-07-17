@@ -19,4 +19,31 @@
 | **flutter-testing** | `**/test/**.dart`, `**/integration_test/**.dart`, `**/robots/**.dart`, `lib/core/keys/**.dart` | test, patrol, robot, WidgetKeys, patrolTest, blocTest, mocktail |
 | flutter-widgets | `**_page.dart`, `**_screen.dart`, `**/widgets/**` | StatelessWidget, const, Theme, ListView |
 
+## Keyword Match (only when user's request mentions these)
+
+| Skill | Match when user mentions |
+| ----- | ----------------------- |
+| architecture-feature-first | feature-first, layered architecture, DI |
+| bloc | bloc, cubit, BlocBuilder, BlocProvider, state management |
+| firebase-ai | firebase AI, Gemini, generative model |
+| firebase-analytics | analytics, tracking, events |
+| firebase-app-check | App Check, attestation, debug token |
+| firebase-auth | firebase auth, login, authentication, sign in |
+| firebase-cloud-firestore | firestore, cloud firestore, database |
+| firebase-cloud-functions | Cloud Functions, httpsCallable, callable |
+| firebase-crashlytics | crashlytics, crash reporting |
+| firebase-data-connect | Data Connect, GraphQL, typed queries |
+| firebase-database | Realtime Database, real-time sync, presence |
+| firebase-in-app-messaging | in-app messaging, campaigns, suppress |
+| firebase-messaging | FCM, push notification, firebase messaging |
+| firebase-remote-config | remote config, feature flags |
+| firebase-storage | firebase storage, upload, download file |
+| flutter-app-architecture | architecture, MVVM, repository, viewmodel |
+| flutter-change-notifier | ChangeNotifier, notifyListeners |
+| flutter-errors | RenderFlex, overflow, layout error |
+| flutterfire-configure | flutterfire configure, Firebase setup, firebase_core |
+| patrol-e2e-testing | patrol, e2e, integration test |
+| provider | Provider, MultiProvider, Consumer, ProxyProvider |
+| riverpod | riverpod, provider, notifier, ref, ref.watch |
+
 > Load matched skills: `<SKILLS>/flutter/<skill>/SKILL.md`. Load ALL that match — the tier model already filters irrelevant ones.

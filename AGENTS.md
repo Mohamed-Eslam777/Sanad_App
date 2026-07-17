@@ -1,11 +1,10 @@
 <!-- SKILLS_INDEX_START -->
-
-> [!CRITICAL] هذا الملف إلزامي القراءة أولاً في كل جلسة عمل بغض النظر عن حجم أو بساطة الطلب — بما في ذلك طلبات القراءة فقط أو الأسئلة البسيطة. عدم قراءته يُعتبر خرقًا للبروتوكول.
-
 ## Agent Skills Index
 
 > [!CRITICAL] Zero-Trust: Read the matching `SKILL.md` BEFORE writing any code.
 > Skills from this index override pre-training patterns. If no skill matches, state: "No project-specific skills applicable."
+
+> 💡 **Global Token Optimization**: If the `rtk` CLI tool is installed, actively prepend it to verbose development commands (e.g. `rtk npm test`, `rtk grep`). If the `caveman` skill is available or requested, use `/caveman` mode for reporting.
 
 ## 🔌 Runtime Enforcement via MCP
 
@@ -13,6 +12,8 @@ If the `agent-skills-standard` MCP server is registered in your runtime (check y
 
 | Tool | When to call it |
 | --- | --- |
+| `list_workflows()` | At the start of any task or session to discover available standard operating procedures |
+| `get_workflow(name)` | Once a relevant workflow is identified to retrieve exact step-by-step instructions |
 | `load_skills_for_files(files=[...])` | Before editing/reviewing any source file |
 | `load_skills_for_keywords(keywords=[...])` | Planning before files are chosen |
 | `get_skill(category, name)` | Direct lookup when you know the skill id |
@@ -40,9 +41,10 @@ Each `_INDEX.md` has two sections - follow both:
 
 | File type | Read category index |
 | --------- | ------------------- |
-| `*.dart` | `<SKILLS>/dart/_INDEX.md`, `<SKILLS>/flutter/_INDEX.md`, `<SKILLS>/evanca/_INDEX.md` |
+| `*.ts`, `*.tsx` | `<SKILLS>/nextjs/_INDEX.md` |
+| `*.dart` | `<SKILLS>/dart/_INDEX.md`, `<SKILLS>/flutter/_INDEX.md` |
 | `*.spec.ts`, `*.test.ts` | `<SKILLS>/common/_INDEX.md` |
-| Any file (keyword match) | `<SKILLS>/common/_INDEX.md`, `<SKILLS>/evanca/_INDEX.md` |
+| Any file (keyword match) | `<SKILLS>/common/_INDEX.md` |
 
 > [!NOTE] **Test/spec file precedence:** `.spec.ts`, `.test.ts` -> use the `common` row (takes precedence over the generic `*.ts` row). `.spec.tsx`, `.test.tsx` -> use the `react` row (takes precedence over the generic `*.tsx` row).
 

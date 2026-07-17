@@ -24,6 +24,7 @@
 
 | Skill | Match when user mentions |
 | ----- | ----------------------- |
+| code-review | PR review, code quality, diff audit |
 | **common-best-practices** | solid, kiss, dry, yagni, naming, conventions, refactor, clean code |
 | common-code-review | review, pr, critique, analyze code |
 | common-dast-tooling | DAST, dynamic scan, zap, nuclei, nikto, curl probe, pentest, dynamic analysis |
@@ -37,5 +38,9 @@
 | **common-security-standards** | security, encrypt, authenticate, authorize |
 | common-store-changelog | generate changelog, app store notes, play store release, what's new, release notes, version notes, store release |
 | **common-ui-design** | build a page, create a component, design a dashboard, landing page, UI for, build a layout, make it look good, improve the design, build UI, create interface, design screen |
+| docker-setup | Docker, containerization, backend |
+| mockito | mockito, mock, testing |
+| mocktail | mocktail, mock, fake |
+| testing | unit test, widget test, golden test, test coverage |
 
 > Load matched skills: `<SKILLS>/common/<skill>/SKILL.md`. Load ALL that match — the tier model already filters irrelevant ones.

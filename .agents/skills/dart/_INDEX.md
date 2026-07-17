@@ -12,6 +12,8 @@
 
 | Skill | Match when user mentions |
 | ----- | ----------------------- |
+| dart-3-updates | dart 3, sealed class, pattern matching, records |
 | dart-best-practices | naming, convention, trailing comma, import, tear-off |
+| effective-dart | effective dart, dart style, naming |
 
 > Load matched skills: `<SKILLS>/dart/<skill>/SKILL.md`. Load ALL that match — the tier model already filters irrelevant ones.
