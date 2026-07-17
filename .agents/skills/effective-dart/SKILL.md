@@ -3,6 +3,8 @@ name: effective-dart
 description: "Apply Effective Dart guidelines to write idiomatic, high-quality Dart and Flutter code. Use when writing new Dart code, reviewing pull requests for style compliance, refactoring naming conventions, adding doc comments, structuring imports, enforcing type annotations, or running code review checks against Effective Dart standards."
 ---
 
+> ⚠️ **ملاحظة**: يوجد تداخل كبير مع `dart/dart-best-practices`. راجع الاثنين معًا عند الحاجة.
+
 # Effective Dart Skill
 
 This skill defines how to write idiomatic, high-quality Dart and Flutter code following Effective Dart guidelines.

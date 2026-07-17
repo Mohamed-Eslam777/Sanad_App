@@ -3,6 +3,8 @@ name: dart-3-updates
 description: "Apply Dart 3 language features including patterns, sealed classes, switch expressions, records, and if-case syntax. Use when writing switch statements, refactoring if-else chains, creating data classes, choosing between records and classes, destructuring values, or modernizing pre-Dart-3 code."
 ---
 
+> ⚠️ **ملاحظة**: يوجد تداخل كبير مع `dart/dart-language`. راجع الاثنين معًا عند الحاجة.
+
 # Dart 3 Updates Skill
 
 Apply Dart 3 language features — branches, patterns, pattern types, and records — correctly and idiomatically.

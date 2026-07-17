@@ -20,7 +20,7 @@ skills/
 | Location | Scope |
 |---|---|
 | `.cursor/skills/` | Project-level (Cursor) |
-| `.agent/skills/` | Project-level (Antigravity) |
+| `.agents/skills/` | Project-level (Antigravity) |
 | `.claude/skills/` | Project-level (Claude) |
 | `~/.cursor/skills/` | Global |
 

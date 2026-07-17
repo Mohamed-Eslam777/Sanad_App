@@ -1,4 +1,7 @@
 <!-- SKILLS_INDEX_START -->
+
+> [!CRITICAL] هذا الملف إلزامي القراءة أولاً في كل جلسة عمل بغض النظر عن حجم أو بساطة الطلب — بما في ذلك طلبات القراءة فقط أو الأسئلة البسيطة. عدم قراءته يُعتبر خرقًا للبروتوكول.
+
 ## Agent Skills Index
 
 > [!CRITICAL] Zero-Trust: Read the matching `SKILL.md` BEFORE writing any code.
