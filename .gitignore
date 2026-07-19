@@ -39,3 +39,18 @@ mobile_app/**/generated_plugins.cmake
 .DS_Store
 Thumbs.db
 *.log
+
+# Next.js / Node (admin_web_app)
+admin_web_app/node_modules/
+admin_web_app/.next/
+admin_web_app/out/
+admin_web_app/.env.local
+admin_web_app/.env*.local
+admin_web_app/npm-debug.log*
+admin_web_app/next-env.d.ts
+
+# Stray backup files
+mobile_app/.env.bak
+
+# Stray node_modules anywhere in the repo (e.g. docs/node_modules)
+node_modules/
