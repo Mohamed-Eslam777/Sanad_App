@@ -1,0 +1,12 @@
+{
+  "LoginPage": {
+    "title": "Admin Login",
+    "emailLabel": "Email",
+    "passwordLabel": "Password",
+    "submit": "Sign In"
+  },
+  "DashboardPage": {
+    "title": "Admin Dashboard (placeholder)",
+    "subtitle": "If you see this, login succeeded."
+  }
+}
