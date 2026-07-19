@@ -11,9 +11,6 @@ import 'package:mobile_app/features/auth/logic/cubit/login_state.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:mobile_app/core/navigation/app_router.dart';
-import 'package:mobile_app/features/admin/ui/screens/admin_dashboard_screen.dart';
-import 'package:mobile_app/features/admin/logic/cubit/admin_dashboard_cubit.dart';
-import 'package:mobile_app/features/admin/data/repositories/admin_repository.dart';
 import 'package:mobile_app/features/individual/ui/screens/individual_dashboard.dart';
 import 'package:mobile_app/features/individual/logic/cubit/individual_dashboard_cubit.dart';
 import 'package:mobile_app/features/individual/data/repositories/individual_repository.dart';
@@ -122,17 +119,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ));
             if (user.role == 'admin') {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => BlocProvider(
-                    create: (_) => AdminDashboardCubit(
-                      repository: locator<AdminRepository>(),
-                    ),
-                    child: const AdminDashboardScreen(),
-                  ),
-                ),
-              );
+              context.go(AppRouter.adminDashboard);
             } else if (user.role == 'volunteer') {
               Navigator.pushReplacement(
                 context,
