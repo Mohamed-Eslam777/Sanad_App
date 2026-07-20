@@ -221,6 +221,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     // Email
                     TextFormField(
+                      key: const ValueKey('login_email_field'),
                       controller: _emailCtrl,
                       keyboardType: TextInputType.emailAddress,
                       style: GoogleFonts.cairo(),
@@ -240,6 +241,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     // Password
                     TextFormField(
+                      key: const ValueKey('login_password_field'),
                       controller: _passwordCtrl,
                       obscureText: _isPasswordHidden,
                       style: GoogleFonts.cairo(),
@@ -271,6 +273,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       width: double.infinity,
                       height: 55,
                       child: ElevatedButton(
+                        key: const ValueKey('login_submit_button'),
                         onPressed: _onLogin,
                         child: Text(l10n.loginButton,
                             style: GoogleFonts.cairo(

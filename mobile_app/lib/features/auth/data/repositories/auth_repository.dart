@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -11,6 +12,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mobile_app/core/config/api_constants.dart';
 import 'package:mobile_app/core/di/locator.dart';
 import 'package:mobile_app/core/services/api_service.dart';
+import 'package:mobile_app/core/services/websocket_service.dart';
 import 'package:mobile_app/core/utils/image_utils.dart';
 
 /// Generic result wrapper for auth operations.
@@ -300,26 +302,68 @@ class AuthRepository {
 
   // ── Logout ────────────────────────────────────────────────────────────
 
-  /// Revokes the refresh token server-side, then wipes all local session data.
+  /// Signs the user out locally and, best-effort, revokes the refresh token
+  /// server-side.
   ///
-  /// The server call is best-effort — local tokens are always cleared even if
-  /// the network request fails.
+  /// **Guaranteed order:**
+  /// 1. Capture tokens, then delete `access_token` + `refresh_token` from secure storage — always
+  ///    awaited; this is local-only and completes in milliseconds.
+  /// 2. Disconnect the WebSocket — synchronous flag flip + fire-and-forget
+  ///    sink close so it never blocks.
+  /// 3. Fire the server-side `/auth/logout` revocation call WITHOUT awaiting
+  ///    it and with a hard 3-second timeout so a slow/unavailable network can
+  ///    never hang the UI.
+  ///
+  /// Navigation to the login screen is the caller's responsibility and must
+  /// run immediately after this method returns (it returns as soon as local
+  /// state is cleared — step 1 — before any network I/O).
   Future<void> logout() async {
+    // ── Step 1: capture tokens, then clear local storage immediately ──
+    // Both tokens are read first because Step 3 needs them for the
+    // server-side revocation call, but local storage must still be
+    // wiped before this method returns (deletion is awaited; the reads
+    // happen first so revocation still has the values it needs).
+    final accessToken = await _storage.read(key: 'access_token');
+    final refreshToken = await _storage.read(key: 'refresh_token');
+    await Future.wait([
+      _storage.delete(key: 'access_token'),
+      _storage.delete(key: 'refresh_token'),
+    ]);
+
+    // ── Step 2: disconnect WebSocket (fire-and-forget) ──────────────────
+    // WebSocketService is a singleton — grab it from the locator.
+    // _shouldReconnect is set to false synchronously inside disconnect(),
+    // so no reconnect timer will fire after logout even if close() is slow.
     try {
-      final refreshToken = await _storage.read(key: 'refresh_token');
-      final accessToken = await _storage.read(key: 'access_token');
-      if (refreshToken != null && accessToken != null) {
-        await locator<ApiClient>().postJson(
-          '/auth/logout',
-          {'refresh_token': refreshToken},
-          token: accessToken,
-        );
-      }
+      final ws = locator<WebSocketService>();
+      // disconnect() is async (closes sink) — intentionally NOT awaited so
+      // it can never block navigation. Errors are swallowed.
+      ws.disconnect(shouldReconnect: false).catchError((_) {});
     } catch (_) {
-      // best-effort
-    } finally {
-      await _storage.delete(key: 'access_token');
-      await _storage.delete(key: 'refresh_token');
+      // WebSocketService may not be connected — silently ignore.
     }
+
+    // ── Step 3: revoke refresh token server-side (fire-and-forget) ──────
+    // NOTE: We do NOT await this Future. It is unawaited / fire-and-forget
+    // with a 3-second hard timeout so a slow server can never block the UI.
+    // Any error is caught and logged; it is never rethrown.
+    unawaited(() async {
+      try {
+        if (refreshToken != null && accessToken != null) {
+          await locator<ApiClient>()
+              .postJson(
+                '/auth/logout',
+                {'refresh_token': refreshToken},
+                token: accessToken,
+              )
+              .timeout(const Duration(seconds: 3));
+        }
+      } catch (e) {
+        // Network failure or timeout — token was already deleted locally;
+        // the server will reject it on next use anyway.
+        debugPrint('[AuthRepository.logout] server revocation skipped: $e');
+      }
+    }());
   }
 }
+
