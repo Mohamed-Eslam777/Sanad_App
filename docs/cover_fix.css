@@ -1,0 +1,40 @@
+/* Cover page: force logo to stay with content */
+body > div:first-child img,
+body > div:nth-child(2) img {
+  display: inline-block !important;
+  float: none !important;
+  page-break-before: avoid !important;
+  page-break-after: avoid !important;
+  break-before: avoid !important;
+  break-after: avoid !important;
+  margin: 0 auto 12px auto !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+body > div:first-child,
+body > div:nth-child(2) {
+  page-break-inside: avoid !important;
+  break-inside: avoid !important;
+}
+
+figure {
+  display: block !important;
+  text-align: center !important;
+  margin: 0 0 12px 0 !important;
+  padding: 0 !important;
+  page-break-inside: avoid !important;
+  break-inside: avoid !important;
+  page-break-before: avoid !important;
+  break-before: avoid !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+figure img {
+  display: inline-block !important;
+  page-break-before: avoid !important;
+  break-before: avoid !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
