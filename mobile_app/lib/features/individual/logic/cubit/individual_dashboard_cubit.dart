@@ -137,7 +137,12 @@ class IndividualDashboardCubit extends Cubit<IndividualDashboardState> {
     final result = await _repository.completeRequest(requestId);
 
     if (result.isSuccess) {
-      fetchDashboardData();
+      await fetchDashboardData();
+      if (state is IndividualDashboardLoaded) {
+        emit((state as IndividualDashboardLoaded).copyWith(successMessage: 'تم إكمال الطلب بنجاح'));
+      } else if (state is IndividualDashboardEmpty) {
+        emit((state as IndividualDashboardEmpty).copyWith(successMessage: 'تم إكمال الطلب بنجاح'));
+      }
     } else {
       emit(IndividualDashboardError(errorMessage: result.error ?? 'Error completing request'));
       await fetchDashboardData();
