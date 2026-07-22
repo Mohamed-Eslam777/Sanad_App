@@ -200,6 +200,7 @@ class _VolunteerDashboardState extends State<VolunteerDashboard> with Accessibil
                             child: Column(
                               children: [
                                 TextField(
+                                  key: const ValueKey('search_field'),
                                   decoration: InputDecoration(
                                     hintText: 'ابحث في الطلبات...',
                                     prefixIcon: const Icon(Icons.search),
@@ -243,6 +244,7 @@ class _VolunteerDashboardState extends State<VolunteerDashboard> with Accessibil
                                 await context.read<VolunteerDashboardCubit>().fetchDashboardData();
                               },
                               child: ListView.builder(
+                                key: const ValueKey('request_list'),
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                 itemCount: filteredRequests.length,
                                 itemBuilder: (context, index) {

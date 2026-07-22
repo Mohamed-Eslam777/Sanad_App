@@ -3,6 +3,8 @@ import 'package:mobile_app/l10n/generated/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:mobile_app/core/config/api_constants.dart';
+import 'package:mobile_app/core/di/locator.dart';
+import 'package:mobile_app/core/services/api_service.dart';
 
 class RatingDialog extends StatefulWidget {
   final int requestId;
@@ -46,7 +48,10 @@ class _RatingDialogState extends State<RatingDialog> {
       request.fields['rating'] = selectedRating.toString();
       request.fields['comment'] = commentController.text;
 
-      var response = await request.send();
+      // Use the project-wide ApiClient singleton so the Authorization: Bearer
+      // token is automatically injected from secure storage — same pattern used
+      // in volunteer_stats_card.dart and all other authenticated callers.
+      var response = await locator<ApiClient>().send(request);
 
       if (!mounted) return;
 
@@ -118,24 +123,28 @@ class _RatingDialogState extends State<RatingDialog> {
               ),
               const SizedBox(height: 24),
               
-              // Star Rating
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(5, (index) {
-                  return GestureDetector(
-                    onTap: isSubmitting ? null : () {
-                      setState(() => selectedRating = index + 1);
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Icon(
-                        index < selectedRating ? Icons.star : Icons.star_border,
-                        size: 45,
-                        color: index < selectedRating ? Colors.amber : Colors.grey[400],
+              // Star Rating — wrapped in FittedBox to prevent RenderFlex overflow
+              // on narrow screens (was overflowing by ~33 px at size 45).
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(5, (index) {
+                    return GestureDetector(
+                      onTap: isSubmitting ? null : () {
+                        setState(() => selectedRating = index + 1);
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Icon(
+                          index < selectedRating ? Icons.star : Icons.star_border,
+                          size: 45,
+                          color: index < selectedRating ? Colors.amber : Colors.grey[400],
+                        ),
                       ),
-                    ),
-                  );
-                }),
+                    );
+                  }),
+                ),
               ),
               const SizedBox(height: 24),
               

@@ -175,23 +175,31 @@ class _VolunteerStatsCardState extends State<VolunteerStatsCard> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.analytics_outlined,
-                        color: Colors.white,
-                        size: 28,
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        AppLocalizations.of(context)!.performanceStats,
-                        style: GoogleFonts.cairo(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
+                  // Flexible allows this inner Row to shrink when the card
+                  // width is constrained (e.g. 288 px), preventing the
+                  // 2.2 px RenderFlex overflow caused by the title Text.
+                  Flexible(
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.analytics_outlined,
                           color: Colors.white,
+                          size: 28,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: Text(
+                            AppLocalizations.of(context)!.performanceStats,
+                            style: GoogleFonts.cairo(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   IconButton(
                     icon: const Icon(Icons.refresh, color: Colors.white, size: 24),
