@@ -2,7 +2,11 @@ import "server-only";
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { apiFetch } from "./api-client";
+import { apiFetch, ApiError } from "./api-client";
+
+export type PermissionResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; forbidden: true };
 
 /**
  * Data Access Layer — the real authorization boundary.
@@ -35,5 +39,45 @@ export async function requireAdminSession(
   } catch {
     // Backend rejected the token (401, 403, expired, etc.)
     redirect(`/${locale}/login`);
+  }
+}
+
+/**
+ * fetchWithPermission — per-resource authorization gate.
+ *
+ * Calls a backend endpoint that is itself protected by require_permission().
+ * - Missing cookie, or backend 401 (invalid/expired token) -> redirect to /login,
+ *   same behavior as requireAdminSession.
+ * - Backend 403 (valid admin, but lacks this specific permission) -> returns
+ *   { ok: false, forbidden: true } so the calling page can render an
+ *   access-denied UI instead of being bounced to login.
+ * - Any other error is rethrown as-is.
+ */
+export async function fetchWithPermission<T>(
+  locale: string,
+  path: string
+): Promise<PermissionResult<T>> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get("access_token")?.value;
+  if (!token) {
+    redirect(`/${locale}/login`);
+  }
+  try {
+    const data = await apiFetch<T>(path, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    return { ok: true, data };
+  } catch (err) {
+    if (err instanceof ApiError) {
+      if (err.status === 401) {
+        redirect(`/${locale}/login`);
+      }
+      if (err.status === 403) {
+        return { ok: false, forbidden: true };
+      }
+    }
+    throw err;
   }
 }
