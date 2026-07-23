@@ -7,7 +7,8 @@
   },
   "Sidebar": {
     "appName": "Sanad Admin",
-    "dashboard": "Dashboard"
+    "dashboard": "Dashboard",
+    "verifications": "Verification Queue"
   },
   "DashboardPage": {
     "title": "Admin Dashboard (placeholder)",
