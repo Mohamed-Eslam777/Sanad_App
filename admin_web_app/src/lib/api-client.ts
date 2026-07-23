@@ -1,5 +1,16 @@
 import "server-only";
 
+export class ApiError extends Error {
+  status: number;
+  body: unknown;
+  constructor(status: number, body: unknown) {
+    super(`API error ${status}: ${JSON.stringify(body)}`);
+    this.name = "ApiError";
+    this.status = status;
+    this.body = body;
+  }
+}
+
 /**
  * Minimal server-side API client wrapper for the FastAPI backend.
  * No auth/cookie logic yet — that will be layered on in a later step.
@@ -29,17 +40,14 @@ export async function apiFetch<T>(
   });
 
   if (!response.ok) {
-    let errorBody: string;
+    let errorBody: unknown;
     try {
-      const json = await response.json();
-      errorBody = JSON.stringify(json);
+      errorBody = await response.json();
     } catch {
       errorBody = await response.text();
     }
 
-    throw new Error(
-      `API error ${response.status}: ${errorBody}`
-    );
+    throw new ApiError(response.status, errorBody);
   }
 
   return response.json() as Promise<T>;
