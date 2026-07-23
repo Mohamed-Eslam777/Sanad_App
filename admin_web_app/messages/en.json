@@ -13,5 +13,16 @@
   "DashboardPage": {
     "title": "Admin Dashboard (placeholder)",
     "subtitle": "If you see this, login succeeded."
+  },
+  "VerificationsPage": {
+    "title": "Volunteer Verification Queue",
+    "accessDenied": "You do not have permission to view this page.",
+    "empty": "No pending verifications.",
+    "colName": "Name",
+    "colEmail": "Email",
+    "colPhone": "Phone",
+    "colAge": "Age",
+    "colGender": "Gender",
+    "colDisability": "Disability Type"
   }
 }
