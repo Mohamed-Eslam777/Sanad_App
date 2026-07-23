@@ -48,6 +48,10 @@ export async function loginAction(formData: FormData) {
     body: body.toString(),
   });
 
+  if (data.role !== "admin") {
+    throw new Error("Access denied: this account does not have admin access.");
+  }
+
   const cookieStore = await cookies();
 
   cookieStore.set("access_token", data.access_token, {
