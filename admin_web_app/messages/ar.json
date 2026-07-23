@@ -18,11 +18,14 @@
     "title": "قائمة انتظار توثيق المتطوعين",
     "accessDenied": "لا تملك الصلاحية اللازمة لعرض هذه الصفحة.",
     "empty": "لا توجد طلبات توثيق معلقة.",
-    "colName": "الاسم",
-    "colEmail": "البريد الإلكتروني",
+    "colVolunteer": "المتطوع",
     "colPhone": "رقم الهاتف",
-    "colAge": "العمر",
-    "colGender": "الجنس",
-    "colDisability": "نوع الإعاقة"
+    "colDetails": "التفاصيل",
+    "colDisability": "نوع الإعاقة",
+    "colIdentity": "الهوية",
+    "noneLabel": "لا يوجد",
+    "noIdentity": "-",
+    "modalSelfieLabel": "صورة شخصية",
+    "modalIdCardLabel": "بطاقة الهوية"
   }
 }

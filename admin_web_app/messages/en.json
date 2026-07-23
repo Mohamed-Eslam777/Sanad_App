@@ -18,11 +18,14 @@
     "title": "Volunteer Verification Queue",
     "accessDenied": "You do not have permission to view this page.",
     "empty": "No pending verifications.",
-    "colName": "Name",
-    "colEmail": "Email",
+    "colVolunteer": "Volunteer",
     "colPhone": "Phone",
-    "colAge": "Age",
-    "colGender": "Gender",
-    "colDisability": "Disability Type"
+    "colDetails": "Details",
+    "colDisability": "Disability Type",
+    "colIdentity": "Identity",
+    "noneLabel": "None",
+    "noIdentity": "-",
+    "modalSelfieLabel": "Selfie",
+    "modalIdCardLabel": "ID Card"
   }
 }
