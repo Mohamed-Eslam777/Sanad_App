@@ -5,6 +5,10 @@
     "passwordLabel": "Password",
     "submit": "Sign In"
   },
+  "Sidebar": {
+    "appName": "Sanad Admin",
+    "dashboard": "Dashboard"
+  },
   "DashboardPage": {
     "title": "Admin Dashboard (placeholder)",
     "subtitle": "If you see this, login succeeded."
