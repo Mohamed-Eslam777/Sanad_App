@@ -11,8 +11,21 @@
     "verifications": "طلبات توثيق المتطوعين"
   },
   "DashboardPage": {
-    "title": "لوحة تحكم المسؤول (مؤقت)",
-    "subtitle": "إذا كنت ترى هذا، فقد تم تسجيل الدخول بنجاح."
+    "title": "لوحة التحكم",
+    "accessDenied": "لا تملك الصلاحية اللازمة لعرض هذه الصفحة.",
+    "activeRequests": "طلبات نشطة",
+    "pendingVerifications": "بانتظار التوثيق",
+    "openReports": "بلاغات مفتوحة",
+    "staleRequests": "طلبات متأخرة",
+    "totalUsers": "إجمالي المستخدمين",
+    "totalVolunteers": "المتطوعون",
+    "totalIndividuals": "المستفيدون",
+    "completedRequests": "مكتملة",
+    "bannedUsers": "غير مفعلين",
+    "chartUserComposition": "توزيع المستخدمين",
+    "chartRequestPipeline": "حالة الطلبات",
+    "admins": "المسؤولون",
+    "chartNoRequests": "لا توجد طلبات لعرضها"
   },
   "VerificationsPage": {
     "title": "قائمة انتظار توثيق المتطوعين",

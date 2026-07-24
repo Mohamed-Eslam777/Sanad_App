@@ -11,8 +11,21 @@
     "verifications": "Verification Queue"
   },
   "DashboardPage": {
-    "title": "Admin Dashboard (placeholder)",
-    "subtitle": "If you see this, login succeeded."
+    "title": "Dashboard",
+    "accessDenied": "You do not have permission to view this page.",
+    "activeRequests": "Active Requests",
+    "pendingVerifications": "Pending Verifications",
+    "openReports": "Open Reports",
+    "staleRequests": "Stale Requests",
+    "totalUsers": "Total Users",
+    "totalVolunteers": "Volunteers",
+    "totalIndividuals": "Individuals",
+    "completedRequests": "Completed",
+    "bannedUsers": "Inactive Users",
+    "chartUserComposition": "User Composition",
+    "chartRequestPipeline": "Request Pipeline",
+    "admins": "Admins",
+    "chartNoRequests": "No requests to display"
   },
   "VerificationsPage": {
     "title": "Volunteer Verification Queue",
