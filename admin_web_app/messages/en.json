@@ -26,6 +26,16 @@
     "noneLabel": "None",
     "noIdentity": "-",
     "modalSelfieLabel": "Selfie",
-    "modalIdCardLabel": "ID Card"
+    "modalIdCardLabel": "ID Card",
+    "colActions": "Actions",
+    "approveLabel": "Approve",
+    "rejectLabel": "Reject",
+    "confirmApproveTitle": "Confirm verification",
+    "confirmApproveBody": "Are you sure you want to verify {name}? They will be able to accept help requests afterwards.",
+    "confirmLabel": "Confirm",
+    "cancelLabel": "Cancel",
+    "rejectReasonLabel": "Rejection reason",
+    "rejectReasonPlaceholder": "Write the reason for rejecting this verification...",
+    "confirmRejectLabel": "Confirm rejection"
   }
 }

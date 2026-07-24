@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { IdentityCompareModal } from "@/components/identity-compare-modal";
+import { VerificationActions } from "./verification-actions";
 import { fetchWithPermission } from "@/lib/dal";
 import type { PaginatedResponse, VolunteerAdminView } from "@/lib/types";
 
@@ -68,8 +69,11 @@ export default async function VerificationsPage({
                   <th className="pb-3 pe-4 text-start font-semibold text-gray-700 dark:text-gray-300">
                     {t("colDisability")}
                   </th>
-                  <th className="pb-3 text-start font-semibold text-gray-700 dark:text-gray-300">
+                  <th className="pb-3 pe-4 text-start font-semibold text-gray-700 dark:text-gray-300">
                     {t("colIdentity")}
+                  </th>
+                  <th className="pb-3 text-start font-semibold text-gray-700 dark:text-gray-300">
+                    {t("colActions")}
                   </th>
                 </tr>
               </thead>
@@ -124,7 +128,7 @@ export default async function VerificationsPage({
                           </span>
                         )}
                       </td>
-                      <td className="py-3">
+                      <td className="py-3 pe-4">
                         {idCardUrl ? (
                           <IdentityCompareModal
                             idCardSrc={idCardUrl}
@@ -138,6 +142,21 @@ export default async function VerificationsPage({
                         ) : (
                           <span className="text-gray-400">{t("noIdentity")}</span>
                         )}
+                      </td>
+                      <td className="py-3">
+                        <VerificationActions
+                          locale={locale}
+                          volunteerId={volunteer.id}
+                          approveLabel={t("approveLabel")}
+                          rejectLabel={t("rejectLabel")}
+                          confirmApproveTitle={t("confirmApproveTitle")}
+                          confirmApproveBody={t("confirmApproveBody", { name: volunteer.name })}
+                          confirmLabel={t("confirmLabel")}
+                          cancelLabel={t("cancelLabel")}
+                          rejectReasonLabel={t("rejectReasonLabel")}
+                          rejectReasonPlaceholder={t("rejectReasonPlaceholder")}
+                          confirmRejectLabel={t("confirmRejectLabel")}
+                        />
                       </td>
                     </tr>
                   );

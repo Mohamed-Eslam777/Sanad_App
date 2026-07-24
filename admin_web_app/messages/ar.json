@@ -26,6 +26,16 @@
     "noneLabel": "لا يوجد",
     "noIdentity": "-",
     "modalSelfieLabel": "صورة شخصية",
-    "modalIdCardLabel": "بطاقة الهوية"
+    "modalIdCardLabel": "بطاقة الهوية",
+    "colActions": "الإجراءات",
+    "approveLabel": "قبول",
+    "rejectLabel": "رفض",
+    "confirmApproveTitle": "تأكيد التوثيق",
+    "confirmApproveBody": "متأكد إنك عايز توثق {name}؟ هيقدر يستلم طلبات المساعدة بعد كده.",
+    "confirmLabel": "تأكيد",
+    "cancelLabel": "إلغاء",
+    "rejectReasonLabel": "سبب الرفض",
+    "rejectReasonPlaceholder": "اكتب سبب رفض طلب التوثيق...",
+    "confirmRejectLabel": "تأكيد الرفض"
   }
 }
