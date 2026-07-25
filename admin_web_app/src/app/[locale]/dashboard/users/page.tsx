@@ -2,6 +2,12 @@ import { getTranslations } from "next-intl/server";
 import { fetchWithPermission } from "@/lib/dal";
 import type { PaginatedResponse, UserAdminView } from "@/lib/types";
 import { UserStatusAction } from "./user-status-action";
+import { UserMessageAction } from "./user-message-action";
+import { UserDeleteAction } from "./user-delete-action";
+
+function isDeletedUser(name: string | null | undefined): boolean {
+  return typeof name === "string" && name.startsWith("[محذوف-");
+}
 
 function getBasename(path: string | null | undefined): string | null {
   if (!path) return null;
@@ -165,37 +171,51 @@ export default async function UsersPage({
               </thead>
               <tbody>
                 {items.map((user) => {
+                  const deleted = isDeletedUser(user.name);
                   const selfieUrl = getImageUrl(user.selfie_path);
                   const initial = user.name?.charAt(0)?.toUpperCase() ?? "?";
 
                   return (
                     <tr
                       key={user.id}
-                      className="border-b border-[var(--color-border-light)] dark:border-white/10 last:border-0"
+                      className={`border-b border-[var(--color-border-light)] dark:border-white/10 last:border-0${
+                        deleted ? " opacity-50" : ""
+                      }`}
                     >
                       {/* User */}
                       <td className="py-3 pe-4">
-                        <div className="flex items-center gap-3">
-                          {selfieUrl ? (
-                            <img
-                              src={selfieUrl}
-                              alt=""
-                              className="h-10 w-10 rounded-full object-cover border border-[var(--color-border-light)] dark:border-white/10 flex-shrink-0"
-                            />
-                          ) : (
-                            <div className="h-10 w-10 rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)] flex items-center justify-center text-sm font-medium flex-shrink-0">
-                              {initial}
+                        {deleted ? (
+                          <div className="flex items-center gap-3">
+                            <div className="h-10 w-10 rounded-full bg-gray-200 dark:bg-white/5 flex items-center justify-center text-sm font-medium flex-shrink-0 text-gray-400 dark:text-gray-600">
+                              ✕
                             </div>
-                          )}
-                          <div className="min-w-0">
-                            <p className="font-medium text-gray-800 dark:text-gray-200 truncate">
-                              {user.name}
-                            </p>
-                            <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                              {user.email}
-                            </p>
+                            <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-500">
+                              {t("deletedUserLabel")}
+                            </span>
                           </div>
-                        </div>
+                        ) : (
+                          <div className="flex items-center gap-3">
+                            {selfieUrl ? (
+                              <img
+                                src={selfieUrl}
+                                alt=""
+                                className="h-10 w-10 rounded-full object-cover border border-[var(--color-border-light)] dark:border-white/10 flex-shrink-0"
+                              />
+                            ) : (
+                              <div className="h-10 w-10 rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)] flex items-center justify-center text-sm font-medium flex-shrink-0">
+                                {initial}
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="font-medium text-gray-800 dark:text-gray-200 truncate">
+                                {user.name}
+                              </p>
+                              <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                                {user.email}
+                              </p>
+                            </div>
+                          </div>
+                        )}
                       </td>
 
                       {/* Role pill */}
@@ -235,22 +255,44 @@ export default async function UsersPage({
 
                       {/* Actions */}
                       <td className="py-3">
-                        {user.role === "admin" ? (
+                        {deleted || user.role === "admin" ? (
                           <span className="text-gray-400">-</span>
                         ) : (
-                          <UserStatusAction
-                            locale={locale}
-                            userId={user.id}
-                            isActive={user.is_active}
-                            banLabel={t("banLabel")}
-                            unbanLabel={t("unbanLabel")}
-                            confirmBanTitle={t("confirmBanTitle")}
-                            confirmUnbanTitle={t("confirmUnbanTitle")}
-                            confirmBanBody={t("confirmBanBody", { name: user.name })}
-                            confirmUnbanBody={t("confirmUnbanBody", { name: user.name })}
-                            confirmLabel={t("confirmLabel")}
-                            cancelLabel={t("cancelLabel")}
-                          />
+                          <div className="flex items-center gap-2">
+                            <UserMessageAction
+                              locale={locale}
+                              userId={user.id}
+                              messageLabel={t("messageLabel")}
+                              modalTitle={t("messageModalTitle")}
+                              placeholderLabel={t("messagePlaceholder")}
+                              sendLabel={t("sendLabel")}
+                              cancelLabel={t("cancelLabel")}
+                            />
+                            <UserStatusAction
+                              locale={locale}
+                              userId={user.id}
+                              isActive={user.is_active}
+                              banLabel={t("banLabel")}
+                              unbanLabel={t("unbanLabel")}
+                              confirmBanTitle={t("confirmBanTitle")}
+                              confirmUnbanTitle={t("confirmUnbanTitle")}
+                              confirmBanBody={t("confirmBanBody", { name: user.name })}
+                              confirmUnbanBody={t("confirmUnbanBody", { name: user.name })}
+                              confirmLabel={t("confirmLabel")}
+                              cancelLabel={t("cancelLabel")}
+                            />
+                            <UserDeleteAction
+                              locale={locale}
+                              userId={user.id}
+                              userName={user.name}
+                              deleteLabel={t("deleteLabel")}
+                              modalTitle={t("deleteModalTitle")}
+                              warningText={t("deleteWarningText")}
+                              confirmInputLabel={t("deleteConfirmInputLabel")}
+                              confirmLabel={t("confirmLabel")}
+                              cancelLabel={t("cancelLabel")}
+                            />
+                          </div>
                         )}
                       </td>
                     </tr>

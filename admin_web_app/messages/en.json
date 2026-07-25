@@ -79,6 +79,15 @@
     "confirmBanBody": "Are you sure you want to ban {name}? They will lose access to their account.",
     "confirmUnbanBody": "Are you sure you want to unban {name}? They will regain access to their account.",
     "confirmLabel": "Confirm",
-    "cancelLabel": "Cancel"
+    "cancelLabel": "Cancel",
+    "deletedUserLabel": "Deleted User",
+    "messageLabel": "Message",
+    "messageModalTitle": "Send Warning Message",
+    "messagePlaceholder": "Type your message here...",
+    "sendLabel": "Send",
+    "deleteLabel": "Delete",
+    "deleteModalTitle": "Confirm User Deletion",
+    "deleteWarningText": "This action is permanent and cannot be undone. The user's personal data will be anonymized permanently.",
+    "deleteConfirmInputLabel": "Type the user name to confirm:"
   }
 }

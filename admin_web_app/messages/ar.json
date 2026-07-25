@@ -79,6 +79,15 @@
     "confirmBanBody": "متأكد إنك عايز تحظر {name}؟ هيفقد القدرة على استخدام حسابه.",
     "confirmUnbanBody": "متأكد إنك عايز تلغي حظر {name}؟ هيقدر يستخدم حسابه تاني.",
     "confirmLabel": "تأكيد",
-    "cancelLabel": "إلغاء"
+    "cancelLabel": "إلغاء",
+    "deletedUserLabel": "مستخدم محذوف",
+    "messageLabel": "رسالة",
+    "messageModalTitle": "إرسال رسالة تحذيرية",
+    "messagePlaceholder": "اكتب نص الرسالة هنا...",
+    "sendLabel": "إرسال",
+    "deleteLabel": "حذف",
+    "deleteModalTitle": "تأكيد حذف المستخدم",
+    "deleteWarningText": "هذا الإجراء نهائي ولا يمكن التراجع عنه. سيتم إخفاء بيانات المستخدم الشخصية بشكل دائم.",
+    "deleteConfirmInputLabel": "اكتب اسم المستخدم للتأكيد:"
   }
 }
