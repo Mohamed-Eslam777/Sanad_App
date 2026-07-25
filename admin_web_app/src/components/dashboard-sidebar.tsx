@@ -1,8 +1,6 @@
-import { Suspense } from "react";
 import { LayoutDashboard, UserCheck, Users } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { NavLink } from "@/components/nav-link";
-import { LocaleSwitcher } from "@/components/locale-switcher";
 import { LogoutButton } from "@/components/logout-button";
 
 const NAV_ITEMS = [
@@ -20,13 +18,13 @@ export async function DashboardSidebar({ locale }: { locale: string }) {
   const t = await getTranslations("Sidebar");
 
   return (
-    <aside className="w-64 shrink-0 border-e border-[var(--color-border-light)] dark:border-white/10 bg-white dark:bg-[var(--color-surface-dark)] p-4 flex flex-col">
+    <aside className="w-64 shrink-0 h-full border-e border-[var(--color-border-light)] dark:border-white/10 bg-white dark:bg-[var(--color-surface-dark)] p-4 flex flex-col">
       <div className="mb-8 px-2">
         <span className="text-lg font-bold text-[var(--color-primary)] dark:text-white">
           {t("appName")}
         </span>
       </div>
-      <nav className="flex flex-col gap-1">
+      <nav className="flex-1 overflow-y-auto flex flex-col gap-1">
         {NAV_ITEMS.map(({ key, href, icon: Icon }) => (
           <NavLink
             key={key}
@@ -40,14 +38,10 @@ export async function DashboardSidebar({ locale }: { locale: string }) {
         ))}
       </nav>
 
-      {/* Bottom section — pushed to the end of the sidebar */}
+      {/* Bottom section — pinned to the bottom of the sidebar */}
       <div className="mt-auto pt-4 border-t border-[var(--color-border-light)] dark:border-white/10 flex flex-col gap-3">
-        <Suspense fallback={null}>
-          <LocaleSwitcher currentLocale={locale} />
-        </Suspense>
         <LogoutButton locale={locale} label={t("logout")} />
       </div>
     </aside>
   );
 }
-
