@@ -34,7 +34,7 @@ from typing import Any, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field as PydanticField
-from sqlalchemy import func, text
+from sqlalchemy import func, or_, text
 from sqlmodel import Session, select
 
 from app.core.rbac import AdminContext, AuditActionType, get_current_admin, log_audit_event, require_permission
@@ -275,6 +275,7 @@ def get_dashboard(
 def list_users(
     role: Optional[str] = Query(default=None, description="تصفية حسب الدور: individual, volunteer, admin"),
     is_active: Optional[bool] = Query(default=None, description="تصفية حسب الحالة"),
+    search: Optional[str] = Query(default=None, min_length=1, max_length=100, description="بحث بالاسم أو الإيميل أو رقم الهاتف"),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=_MAX_PAGE_LIMIT),
     admin: AdminContext = Depends(require_permission("users", "view")),
@@ -296,6 +297,14 @@ def list_users(
     if is_active is not None:
         query = query.where(User.is_active == is_active)
         count_query = count_query.where(User.is_active == is_active)
+    if search is not None:
+        search_filter = or_(
+            User.name.ilike(f"%{search}%"),
+            User.email.ilike(f"%{search}%"),
+            User.phone.ilike(f"%{search}%"),
+        )
+        query = query.where(search_filter)
+        count_query = count_query.where(search_filter)
 
     total: int = session.exec(count_query).one()
     users = session.exec(query.offset(skip).limit(limit)).all()

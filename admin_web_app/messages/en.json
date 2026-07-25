@@ -89,6 +89,8 @@
     "deleteLabel": "Delete",
     "deleteModalTitle": "Confirm User Deletion",
     "deleteWarningText": "This action is permanent and cannot be undone. The user's personal data will be anonymized permanently.",
-    "deleteConfirmInputLabel": "Type the user name to confirm:"
+    "deleteConfirmInputLabel": "Type the user name to confirm:",
+    "searchLabel": "Search",
+    "searchPlaceholder": "Search by name, email, or phone..."
   }
 }

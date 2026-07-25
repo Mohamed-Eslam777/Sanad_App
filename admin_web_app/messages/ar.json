@@ -89,6 +89,8 @@
     "deleteLabel": "حذف",
     "deleteModalTitle": "تأكيد حذف المستخدم",
     "deleteWarningText": "هذا الإجراء نهائي ولا يمكن التراجع عنه. سيتم إخفاء بيانات المستخدم الشخصية بشكل دائم.",
-    "deleteConfirmInputLabel": "اكتب اسم المستخدم للتأكيد:"
+    "deleteConfirmInputLabel": "اكتب اسم المستخدم للتأكيد:",
+    "searchLabel": "بحث",
+    "searchPlaceholder": "ابحث بالاسم أو الإيميل أو الهاتف..."
   }
 }

@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { fetchWithPermission } from "@/lib/dal";
 import type { PaginatedResponse, UserAdminView } from "@/lib/types";
+import { FilterSelect } from "@/components/filter-select";
 import { UserStatusAction } from "./user-status-action";
 import { UserMessageAction } from "./user-message-action";
 import { UserDeleteAction } from "./user-delete-action";
@@ -29,7 +30,7 @@ export default async function UsersPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ role?: string; status?: string; skip?: string }>;
+  searchParams: Promise<{ role?: string; status?: string; skip?: string; search?: string }>;
 }) {
   const { locale } = await params;
   const sp = await searchParams;
@@ -45,6 +46,9 @@ export default async function UsersPage({
 
   if (sp.status === "active") qp.set("is_active", "true");
   else if (sp.status === "inactive") qp.set("is_active", "false");
+
+  const searchTerm = typeof sp.search === "string" ? sp.search.trim().slice(0, 100) : "";
+  if (searchTerm) qp.set("search", searchTerm);
 
   const skip = Math.max(0, parseInt(sp.skip ?? "0", 10) || 0);
   qp.set("skip", String(skip));
@@ -73,6 +77,7 @@ export default async function UsersPage({
   // --- helpers for filter link preservation ---
   function paginationHref(newSkip: number) {
     const lp = new URLSearchParams();
+    if (sp.search) lp.set("search", sp.search);
     if (sp.role) lp.set("role", sp.role);
     if (sp.status) lp.set("status", sp.status);
     if (newSkip > 0) lp.set("skip", String(newSkip));
@@ -98,41 +103,55 @@ export default async function UsersPage({
       >
         <div className="flex flex-col gap-1">
           <label
-            htmlFor="filter-role"
+            htmlFor="filter-search"
             className="text-xs font-medium text-gray-600 dark:text-gray-400"
           >
-            {t("filterRoleLabel")}
+            {t("searchLabel")}
           </label>
-          <select
-            id="filter-role"
-            name="role"
-            defaultValue={sp.role ?? ""}
-            className="rounded-[var(--radius-card)] border border-[var(--color-border-light)] dark:border-white/10 bg-white dark:bg-[var(--color-surface-dark)] text-sm px-3 py-2 text-gray-800 dark:text-gray-200"
-          >
-            <option value="">{t("filterAllLabel")}</option>
-            <option value="individual">{t("roleIndividual")}</option>
-            <option value="volunteer">{t("roleVolunteer")}</option>
-            <option value="admin">{t("roleAdmin")}</option>
-          </select>
+          <input
+            id="filter-search"
+            type="text"
+            name="search"
+            defaultValue={sp.search ?? ""}
+            placeholder={t("searchPlaceholder")}
+            maxLength={100}
+            className="rounded-[var(--radius-card)] border border-[var(--color-border-light)] dark:border-white/10 bg-white dark:bg-[var(--color-surface-dark)] text-sm px-3 py-2 text-gray-800 dark:text-gray-200 placeholder:text-gray-400 dark:placeholder:text-gray-500 min-w-[220px]"
+          />
         </div>
 
         <div className="flex flex-col gap-1">
           <label
-            htmlFor="filter-status"
+            className="text-xs font-medium text-gray-600 dark:text-gray-400"
+          >
+            {t("filterRoleLabel")}
+          </label>
+          <FilterSelect
+            name="role"
+            defaultValue={sp.role ?? ""}
+            placeholder={t("filterAllLabel")}
+            options={[
+              { value: "individual", label: t("roleIndividual") },
+              { value: "volunteer", label: t("roleVolunteer") },
+              { value: "admin", label: t("roleAdmin") },
+            ]}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label
             className="text-xs font-medium text-gray-600 dark:text-gray-400"
           >
             {t("filterStatusLabel")}
           </label>
-          <select
-            id="filter-status"
+          <FilterSelect
             name="status"
             defaultValue={sp.status ?? ""}
-            className="rounded-[var(--radius-card)] border border-[var(--color-border-light)] dark:border-white/10 bg-white dark:bg-[var(--color-surface-dark)] text-sm px-3 py-2 text-gray-800 dark:text-gray-200"
-          >
-            <option value="">{t("filterAllLabel")}</option>
-            <option value="active">{t("statusActive")}</option>
-            <option value="inactive">{t("statusInactive")}</option>
-          </select>
+            placeholder={t("filterAllLabel")}
+            options={[
+              { value: "active", label: t("statusActive") },
+              { value: "inactive", label: t("statusInactive") },
+            ]}
+          />
         </div>
 
         <button
@@ -178,7 +197,7 @@ export default async function UsersPage({
                   return (
                     <tr
                       key={user.id}
-                      className={`border-b border-[var(--color-border-light)] dark:border-white/10 last:border-0${
+                      className={`border-b border-[var(--color-border-light)] dark:border-white/10 last:border-0 even:bg-gray-50 dark:even:bg-white/[0.02]${
                         deleted ? " opacity-50" : ""
                       }`}
                     >
