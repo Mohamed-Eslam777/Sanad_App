@@ -8,7 +8,8 @@
   "Sidebar": {
     "appName": "سند - لوحة التحكم",
     "dashboard": "الرئيسية",
-    "verifications": "طلبات توثيق المتطوعين"
+    "verifications": "طلبات توثيق المتطوعين",
+    "users": "المستخدمون"
   },
   "DashboardPage": {
     "title": "لوحة التحكم",
@@ -50,5 +51,25 @@
     "rejectReasonLabel": "سبب الرفض",
     "rejectReasonPlaceholder": "اكتب سبب رفض طلب التوثيق...",
     "confirmRejectLabel": "تأكيد الرفض"
+  },
+  "UsersPage": {
+    "title": "إدارة المستخدمين",
+    "accessDenied": "لا تملك الصلاحية اللازمة لعرض هذه الصفحة.",
+    "empty": "لا يوجد مستخدمون.",
+    "colUser": "المستخدم",
+    "colRole": "الدور",
+    "colPhone": "رقم الهاتف",
+    "colStatus": "الحالة",
+    "filterRoleLabel": "الدور",
+    "filterStatusLabel": "الحالة",
+    "filterAllLabel": "الكل",
+    "roleIndividual": "مستفيد",
+    "roleVolunteer": "متطوع",
+    "roleAdmin": "مسؤول",
+    "statusActive": "نشط",
+    "statusInactive": "غير نشط",
+    "applyFilterLabel": "تطبيق",
+    "prevLabel": "السابق",
+    "nextLabel": "التالي"
   }
 }

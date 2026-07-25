@@ -8,7 +8,8 @@
   "Sidebar": {
     "appName": "Sanad Admin",
     "dashboard": "Dashboard",
-    "verifications": "Verification Queue"
+    "verifications": "Verification Queue",
+    "users": "Users"
   },
   "DashboardPage": {
     "title": "Dashboard",
@@ -50,5 +51,25 @@
     "rejectReasonLabel": "Rejection reason",
     "rejectReasonPlaceholder": "Write the reason for rejecting this verification...",
     "confirmRejectLabel": "Confirm rejection"
+  },
+  "UsersPage": {
+    "title": "User Management",
+    "accessDenied": "You do not have permission to view this page.",
+    "empty": "No users found.",
+    "colUser": "User",
+    "colRole": "Role",
+    "colPhone": "Phone",
+    "colStatus": "Status",
+    "filterRoleLabel": "Role",
+    "filterStatusLabel": "Status",
+    "filterAllLabel": "All",
+    "roleIndividual": "Individual",
+    "roleVolunteer": "Volunteer",
+    "roleAdmin": "Admin",
+    "statusActive": "Active",
+    "statusInactive": "Inactive",
+    "applyFilterLabel": "Apply",
+    "prevLabel": "Prev",
+    "nextLabel": "Next"
   }
 }

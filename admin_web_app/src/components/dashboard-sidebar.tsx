@@ -1,10 +1,11 @@
-import { LayoutDashboard, UserCheck } from "lucide-react";
+import { LayoutDashboard, UserCheck, Users } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 
 const NAV_ITEMS = [
   { key: "dashboard", href: "/dashboard", icon: LayoutDashboard },
   { key: "verifications", href: "/dashboard/verifications", icon: UserCheck },
+  { key: "users", href: "/dashboard/users", icon: Users },
 ] as const;
 
 export async function DashboardSidebar({ locale }: { locale: string }) {
