@@ -9,7 +9,8 @@
     "appName": "سند - لوحة التحكم",
     "dashboard": "الرئيسية",
     "verifications": "طلبات توثيق المتطوعين",
-    "users": "المستخدمون"
+    "users": "المستخدمون",
+    "logout": "تسجيل الخروج"
   },
   "DashboardPage": {
     "title": "لوحة التحكم",

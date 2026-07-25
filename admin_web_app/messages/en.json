@@ -9,7 +9,8 @@
     "appName": "Sanad Admin",
     "dashboard": "Dashboard",
     "verifications": "Verification Queue",
-    "users": "Users"
+    "users": "Users",
+    "logout": "Logout"
   },
   "DashboardPage": {
     "title": "Dashboard",
