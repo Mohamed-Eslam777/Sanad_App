@@ -10,6 +10,7 @@
     "dashboard": "الرئيسية",
     "verifications": "طلبات توثيق المتطوعين",
     "users": "المستخدمون",
+    "reports": "البلاغات",
     "logout": "تسجيل الخروج"
   },
   "DashboardPage": {
@@ -92,5 +93,31 @@
     "deleteConfirmInputLabel": "اكتب اسم المستخدم للتأكيد:",
     "searchLabel": "بحث",
     "searchPlaceholder": "ابحث بالاسم أو الإيميل أو الهاتف..."
+  },
+  "ReportsPage": {
+    "title": "إدارة البلاغات",
+    "accessDenied": "لا تملك الصلاحية اللازمة لعرض هذه الصفحة.",
+    "empty": "لا توجد بلاغات",
+    "colReporter": "المُبلِّغ",
+    "colReported": "المُبلَّغ عنه",
+    "colReason": "السبب",
+    "colStatus": "الحالة",
+    "colCreatedAt": "التاريخ",
+    "colActions": "الإجراءات",
+    "statusPending": "قيد المراجعة",
+    "statusResolved": "تم الحل",
+    "statusDismissed": "مرفوض",
+    "filterStatusLabel": "الحالة",
+    "filterAllLabel": "الكل",
+    "applyFilterLabel": "تطبيق",
+    "prevLabel": "السابق",
+    "nextLabel": "التالي",
+    "resolveLabel": "حل البلاغ",
+    "dismissLabel": "رفض البلاغ",
+    "confirmResolveTitle": "تأكيد حل البلاغ",
+    "confirmDismissTitle": "تأكيد رفض البلاغ",
+    "notesPlaceholder": "ملاحظات (اختياري)...",
+    "confirmLabel": "تأكيد",
+    "cancelLabel": "إلغاء"
   }
 }

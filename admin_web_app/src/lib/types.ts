@@ -42,3 +42,18 @@ export interface DashboardStats {
   completed_requests: number;
   banned_users: number;
 }
+
+export interface ReportAdminView {
+  id: number;
+  reporter_id: number;
+  reporter_name: string;
+  reporter_email: string;
+  reported_user_id: number;
+  reported_user_name: string;
+  reported_user_email: string;
+  reason: string;
+  created_at: string;
+  status: string;
+  resolved_at?: string | null;
+  admin_notes?: string | null;
+}

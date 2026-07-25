@@ -10,6 +10,7 @@
     "dashboard": "Dashboard",
     "verifications": "Verification Queue",
     "users": "Users",
+    "reports": "Reports",
     "logout": "Logout"
   },
   "DashboardPage": {
@@ -92,5 +93,31 @@
     "deleteConfirmInputLabel": "Type the user name to confirm:",
     "searchLabel": "Search",
     "searchPlaceholder": "Search by name, email, or phone..."
+  },
+  "ReportsPage": {
+    "title": "Report Management",
+    "accessDenied": "You do not have permission to view this page.",
+    "empty": "No reports found.",
+    "colReporter": "Reporter",
+    "colReported": "Reported User",
+    "colReason": "Reason",
+    "colStatus": "Status",
+    "colCreatedAt": "Date",
+    "colActions": "Actions",
+    "statusPending": "Pending",
+    "statusResolved": "Resolved",
+    "statusDismissed": "Dismissed",
+    "filterStatusLabel": "Status",
+    "filterAllLabel": "All",
+    "applyFilterLabel": "Apply",
+    "prevLabel": "Prev",
+    "nextLabel": "Next",
+    "resolveLabel": "Resolve",
+    "dismissLabel": "Dismiss",
+    "confirmResolveTitle": "Confirm Resolve Report",
+    "confirmDismissTitle": "Confirm Dismiss Report",
+    "notesPlaceholder": "Notes (optional)...",
+    "confirmLabel": "Confirm",
+    "cancelLabel": "Cancel"
   }
 }
