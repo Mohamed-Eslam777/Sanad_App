@@ -124,11 +124,11 @@ export default async function DashboardPage({
         <UserCompositionChart
           volunteers={stats.total_volunteers}
           individuals={stats.total_individuals}
-          banned={stats.banned_users}
+          admins={Math.max(0, stats.total_users - stats.total_volunteers - stats.total_individuals)}
           totalUsers={stats.total_users}
           volunteersLabel={t("totalVolunteers")}
           individualsLabel={t("totalIndividuals")}
-          bannedLabel={t("bannedUsers")}
+          adminsLabel={t("admins")}
           title={t("chartUserComposition")}
         />
         <RequestPipelineChart
@@ -139,6 +139,7 @@ export default async function DashboardPage({
           activeLabel={t("activeRequests")}
           staleLabel={t("staleRequests")}
           title={t("chartRequestPipeline")}
+          emptyLabel={t("chartNoRequests")}
         />
       </div>
 

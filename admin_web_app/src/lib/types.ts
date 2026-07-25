@@ -27,3 +27,18 @@ export interface PaginatedResponse<T> {
   skip: number;
   limit: number;
 }
+
+export interface DashboardStats {
+  // Live operational metrics
+  active_requests: number;
+  pending_verifications: number;
+  open_reports: number;
+  stale_requests: number;
+
+  // Cumulative totals
+  total_users: number;
+  total_volunteers: number;
+  total_individuals: number;
+  completed_requests: number;
+  banned_users: number;
+}
