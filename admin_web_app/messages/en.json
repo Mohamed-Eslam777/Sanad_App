@@ -70,6 +70,15 @@
     "statusInactive": "Inactive",
     "applyFilterLabel": "Apply",
     "prevLabel": "Prev",
-    "nextLabel": "Next"
+    "nextLabel": "Next",
+    "colActions": "Actions",
+    "banLabel": "Ban",
+    "unbanLabel": "Unban",
+    "confirmBanTitle": "Confirm ban",
+    "confirmUnbanTitle": "Confirm unban",
+    "confirmBanBody": "Are you sure you want to ban {name}? They will lose access to their account.",
+    "confirmUnbanBody": "Are you sure you want to unban {name}? They will regain access to their account.",
+    "confirmLabel": "Confirm",
+    "cancelLabel": "Cancel"
   }
 }

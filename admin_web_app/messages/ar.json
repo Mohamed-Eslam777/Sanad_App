@@ -70,6 +70,15 @@
     "statusInactive": "غير نشط",
     "applyFilterLabel": "تطبيق",
     "prevLabel": "السابق",
-    "nextLabel": "التالي"
+    "nextLabel": "التالي",
+    "colActions": "الإجراءات",
+    "banLabel": "حظر",
+    "unbanLabel": "إلغاء الحظر",
+    "confirmBanTitle": "تأكيد الحظر",
+    "confirmUnbanTitle": "تأكيد إلغاء الحظر",
+    "confirmBanBody": "متأكد إنك عايز تحظر {name}؟ هيفقد القدرة على استخدام حسابه.",
+    "confirmUnbanBody": "متأكد إنك عايز تلغي حظر {name}؟ هيقدر يستخدم حسابه تاني.",
+    "confirmLabel": "تأكيد",
+    "cancelLabel": "إلغاء"
   }
 }

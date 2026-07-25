@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { fetchWithPermission } from "@/lib/dal";
 import type { PaginatedResponse, UserAdminView } from "@/lib/types";
+import { UserStatusAction } from "./user-status-action";
 
 function getBasename(path: string | null | undefined): string | null {
   if (!path) return null;
@@ -154,8 +155,11 @@ export default async function UsersPage({
                   <th className="pb-3 pe-4 text-start font-semibold text-gray-700 dark:text-gray-300">
                     {t("colPhone")}
                   </th>
-                  <th className="pb-3 text-start font-semibold text-gray-700 dark:text-gray-300">
+                  <th className="pb-3 pe-4 text-start font-semibold text-gray-700 dark:text-gray-300">
                     {t("colStatus")}
+                  </th>
+                  <th className="pb-3 text-start font-semibold text-gray-700 dark:text-gray-300">
+                    {t("colActions")}
                   </th>
                 </tr>
               </thead>
@@ -217,7 +221,7 @@ export default async function UsersPage({
                       </td>
 
                       {/* Status pill */}
-                      <td className="py-3">
+                      <td className="py-3 pe-4">
                         {user.is_active ? (
                           <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-400">
                             {t("statusActive")}
@@ -226,6 +230,27 @@ export default async function UsersPage({
                           <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-400">
                             {t("statusInactive")}
                           </span>
+                        )}
+                      </td>
+
+                      {/* Actions */}
+                      <td className="py-3">
+                        {user.role === "admin" ? (
+                          <span className="text-gray-400">-</span>
+                        ) : (
+                          <UserStatusAction
+                            locale={locale}
+                            userId={user.id}
+                            isActive={user.is_active}
+                            banLabel={t("banLabel")}
+                            unbanLabel={t("unbanLabel")}
+                            confirmBanTitle={t("confirmBanTitle")}
+                            confirmUnbanTitle={t("confirmUnbanTitle")}
+                            confirmBanBody={t("confirmBanBody", { name: user.name })}
+                            confirmUnbanBody={t("confirmUnbanBody", { name: user.name })}
+                            confirmLabel={t("confirmLabel")}
+                            cancelLabel={t("cancelLabel")}
+                          />
                         )}
                       </td>
                     </tr>
