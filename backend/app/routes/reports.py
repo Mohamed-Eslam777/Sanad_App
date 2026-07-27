@@ -37,6 +37,7 @@ class ReportAdminView(BaseModel):
     status: str
     resolved_at: Optional[str] = None
     admin_notes: Optional[str] = None
+    help_request_id: Optional[int] = None
     reported_user_report_count: int = 0
     reporter_report_count: int = 0
 
@@ -78,6 +79,7 @@ def _enrich_report(
         status=report.status,
         resolved_at=report.resolved_at,
         admin_notes=report.admin_notes,
+        help_request_id=report.help_request_id,
         reported_user_report_count=counts_map.get(report.reported_user_id, 0),
         reporter_report_count=reporter_counts_map.get(report.reporter_id, 0),
     )
