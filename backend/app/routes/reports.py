@@ -91,6 +91,7 @@ def _enrich_report(
 async def submit_report(
     reported_user_id: int,
     reason: str,
+    help_request_id: Optional[int] = None,
     current_user: dict = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
@@ -106,6 +107,7 @@ async def submit_report(
         reporter_id=int(current_user["sub"]),
         reported_user_id=reported_user_id,
         reason=reason,
+        help_request_id=help_request_id,
     )
     session.add(new_report)
     session.commit()
