@@ -58,4 +58,5 @@ export interface ReportAdminView {
   status: string;
   resolved_at?: string | null;
   admin_notes?: string | null;
+  help_request_id?: number | null;
 }
