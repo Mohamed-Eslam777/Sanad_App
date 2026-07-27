@@ -155,7 +155,13 @@ export default async function ReportsPage({
                     {t("colReporter")}
                   </th>
                   <th className="pb-3 pe-4 text-start font-semibold text-gray-700 dark:text-gray-300">
+                    {t("colReporterCount")}
+                  </th>
+                  <th className="pb-3 pe-4 text-start font-semibold text-gray-700 dark:text-gray-300">
                     {t("colReported")}
+                  </th>
+                  <th className="pb-3 pe-4 text-start font-semibold text-gray-700 dark:text-gray-300">
+                    {t("colReportedCount")}
                   </th>
                   <th className="pb-3 pe-4 text-start font-semibold text-gray-700 dark:text-gray-300">
                     {t("colReason")}
@@ -189,6 +195,19 @@ export default async function ReportsPage({
                       </div>
                     </td>
 
+                    {/* Reporter report count */}
+                    <td className="py-3 pe-4">
+                      {report.reporter_report_count > 1 ? (
+                        <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-400">
+                          {report.reporter_report_count}
+                        </span>
+                      ) : (
+                        <span className="text-gray-800 dark:text-gray-200">
+                          {report.reporter_report_count}
+                        </span>
+                      )}
+                    </td>
+
                     {/* Reported user */}
                     <td className="py-3 pe-4">
                       <div className="min-w-0">
@@ -199,6 +218,19 @@ export default async function ReportsPage({
                           {report.reported_user_email}
                         </p>
                       </div>
+                    </td>
+
+                    {/* Reported user report count */}
+                    <td className="py-3 pe-4">
+                      {report.reported_user_report_count > 1 ? (
+                        <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-400">
+                          {report.reported_user_report_count}
+                        </span>
+                      ) : (
+                        <span className="text-gray-800 dark:text-gray-200">
+                          {report.reported_user_report_count}
+                        </span>
+                      )}
                     </td>
 
                     {/* Reason */}

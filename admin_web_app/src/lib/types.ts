@@ -51,6 +51,8 @@ export interface ReportAdminView {
   reported_user_id: number;
   reported_user_name: string;
   reported_user_email: string;
+  reported_user_report_count: number;
+  reporter_report_count: number;
   reason: string;
   created_at: string;
   status: string;
