@@ -37,6 +37,7 @@ class ReportAdminView(BaseModel):
     status: str
     resolved_at: Optional[str] = None
     admin_notes: Optional[str] = None
+    reported_user_report_count: int = 0
 
 
 # ---------------------------------------------------------------------------
@@ -54,7 +55,11 @@ class ResolveBody(BaseModel):
 _UNKNOWN_NAME = "غير معروف"
 
 
-def _enrich_report(report: Report, users_map: dict[int, User]) -> ReportAdminView:
+def _enrich_report(
+    report: Report,
+    users_map: dict[int, User],
+    counts_map: dict[int, int],
+) -> ReportAdminView:
     """Map a Report ORM row + pre-fetched users dict into a ReportAdminView."""
     reporter = users_map.get(report.reporter_id)
     reported = users_map.get(report.reported_user_id)
@@ -71,6 +76,7 @@ def _enrich_report(report: Report, users_map: dict[int, User]) -> ReportAdminVie
         status=report.status,
         resolved_at=report.resolved_at,
         admin_notes=report.admin_notes,
+        reported_user_report_count=counts_map.get(report.reported_user_id, 0),
     )
 
 
@@ -145,7 +151,18 @@ async def list_reports(
         users = session.exec(select(User).where(User.id.in_(all_user_ids))).all()
         users_map = {u.id: u for u in users}
 
-    items = [_enrich_report(r, users_map) for r in reports]
+    # Count total reports (all statuses) for each reported_user_id on this page
+    reported_ids = {r.reported_user_id for r in reports}
+    counts_map: dict[int, int] = {}
+    if reported_ids:
+        count_rows = session.exec(
+            select(Report.reported_user_id, func.count(Report.id))
+            .where(Report.reported_user_id.in_(reported_ids))
+            .group_by(Report.reported_user_id)
+        ).all()
+        counts_map = {uid: cnt for uid, cnt in count_rows}
+
+    items = [_enrich_report(r, users_map, counts_map) for r in reports]
 
     return PaginatedResponse(items=items, total=total, skip=skip, limit=limit)
 
@@ -172,7 +189,15 @@ async def get_report(
     if reported:
         users_map[reported.id] = reported
 
-    return _enrich_report(report, users_map)
+    # Count total reports (all statuses) for the reported user
+    total_count: int = session.exec(
+        select(func.count(Report.id)).where(
+            Report.reported_user_id == report.reported_user_id
+        )
+    ).one()
+    counts_map: dict[int, int] = {report.reported_user_id: total_count}
+
+    return _enrich_report(report, users_map, counts_map)
 
 
 @router.patch("/{report_id}/resolve")
