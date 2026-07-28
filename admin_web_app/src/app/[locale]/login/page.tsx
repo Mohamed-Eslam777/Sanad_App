@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
-import { loginAction } from "./actions";
+import { LoginForm } from "./login-form";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { LottieLogo } from "./lottie-logo";
 
 export default async function LoginPage({
   params,
@@ -11,60 +12,50 @@ export default async function LoginPage({
   const t = await getTranslations("LoginPage");
 
   return (
-    <main className="relative min-h-screen flex items-center justify-center p-4 bg-gray-50 dark:bg-[#121212]">
-      <div className="absolute top-4 end-4">
-        <ThemeToggle />
+    <main className="min-h-screen flex bg-gray-50 dark:bg-[#121212]">
+      {/* ── Visual / Branding Panel (Hidden on Mobile) ── */}
+      <div className="hidden lg:flex lg:w-1/2 relative bg-[var(--color-primary)] overflow-hidden">
+        {/* Background Image */}
+        <div
+          className="absolute inset-0 bg-cover bg-center"
+          style={{
+            backgroundImage:
+              "url('/images/login-bg.jpg')",
+          }}
+        />
+        {/* Dark overlay & Gradient */}
+        <div className="absolute inset-0 bg-gradient-to-t from-teal-950/90 via-slate-900/80 to-black/90" />
+
+        {/* Text Content */}
+        <div className="relative z-10 flex flex-col justify-end p-16 text-white h-full w-full">
+          <h2 className="text-4xl font-bold mb-4">سند - Sanad</h2>
+          <p className="text-lg text-gray-200 max-w-lg leading-relaxed">
+            {locale === "ar"
+              ? "نربط المتطوعين بمن يحتاجون المساعدة لبناء مجتمع متعاون ومترابط، حيث يجد كل فرد الدعم الذي يستحقه."
+              : "Connecting volunteers with those in need to build a collaborative and strong community, where everyone finds the support they deserve."}
+          </p>
+        </div>
       </div>
 
-      <div className="w-full max-w-md rounded-[var(--radius-card)] bg-white dark:bg-[var(--color-surface-dark)] border border-[var(--color-border-light)] dark:border-white/10 shadow-lg p-8">
-        <h1 className="text-2xl font-bold text-center mb-6 text-[var(--color-primary)] dark:text-white">
-          {t("title")}
-        </h1>
+      {/* ── Form Panel ── */}
+      <div className="flex-1 flex flex-col justify-center px-4 sm:px-12 lg:px-24 relative">
+        <div className="absolute top-6 end-6">
+          <ThemeToggle />
+        </div>
 
-        <form action={loginAction} className="space-y-4">
-          <input type="hidden" name="locale" value={locale} />
+        <div className="w-full max-w-md mx-auto">
+          <LottieLogo />
+          <h1 className="text-2xl font-bold text-center mb-8 text-[var(--color-primary)] dark:text-white">
+            {t("title")}
+          </h1>
 
-          <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium mb-1.5 text-gray-700 dark:text-gray-300"
-            >
-              {t("emailLabel")}
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              required
-              autoComplete="email"
-              className="w-full rounded-[var(--radius-control)] border border-[var(--color-border-light)] dark:border-white/10 bg-[var(--color-input-light)] dark:bg-[#2a2a2a] px-4 py-2.5 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-[var(--color-primary)] transition"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium mb-1.5 text-gray-700 dark:text-gray-300"
-            >
-              {t("passwordLabel")}
-            </label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              required
-              autoComplete="current-password"
-              className="w-full rounded-[var(--radius-control)] border border-[var(--color-border-light)] dark:border-white/10 bg-[var(--color-input-light)] dark:bg-[#2a2a2a] px-4 py-2.5 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-[var(--color-primary)] transition"
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="w-full mt-2 rounded-[var(--radius-control)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] text-white font-semibold py-2.5 transition-colors cursor-pointer"
-          >
-            {t("submit")}
-          </button>
-        </form>
+          <LoginForm 
+            locale={locale} 
+            emailLabel={t("emailLabel")} 
+            passwordLabel={t("passwordLabel")} 
+            submitLabel={t("submit")} 
+          />
+        </div>
       </div>
     </main>
   );
