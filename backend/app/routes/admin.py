@@ -919,3 +919,101 @@ def list_audit_logs(
     ]
 
     return PaginatedResponse(items=items, total=total, skip=skip, limit=limit)
+
+
+# ============================================================================
+# STEP 7 — CHAT INVESTIGATION
+# ============================================================================
+
+
+@router.get(
+    "/chat-history/{request_id}",
+    summary="سجل محادثة طلب مساعدة (للتحقيق الإداري)",
+)
+def get_help_request_chat(
+    request_id: int,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, le=200),
+    admin: AdminContext = Depends(require_permission("reports", "view")),
+    session: Session = Depends(get_session),
+) -> list[dict]:
+    """Return full chat history for a help request, for admin investigation.
+
+    Unlike /chat/history/{request_id} this endpoint does NOT restrict to
+    participants — any admin with reports.view permission can read it.
+
+    Authorization scope: the help request must have at least one associated
+    Report before an admin may inspect its chat history.  This prevents
+    speculative browsing of arbitrary conversations.
+
+    Audit: every successful call is recorded as a view_chat event so the
+    inspection trail is preserved even for read-only actions.
+
+    Permission: reports.view
+    """
+    # ── 1. Verify help request exists ─────────────────────────────────────
+    help_request = session.get(HelpRequest, request_id)
+    if not help_request:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="طلب المساعدة غير موجود",
+        )
+
+    # ── 2. Require an associated report (authorization scope) ──────────────
+    linked_report = session.exec(
+        select(Report).where(Report.help_request_id == request_id).limit(1)
+    ).first()
+    if not linked_report:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="لا يوجد بلاغ مرتبط بهذا الطلب — لا يمكن الاطلاع على المحادثة",
+        )
+
+    # ── 3. Fetch chat messages ─────────────────────────────────────────────
+    rows = session.execute(
+        text(
+            """
+            SELECT
+                cm.id,
+                cm.sender_id,
+                u.name          AS sender_name,
+                cm.receiver_id,
+                cm.message,
+                cm.audio_url,
+                cm.timestamp,
+                cm.is_read
+            FROM chatmessage cm
+            JOIN "user" u ON u.id = cm.sender_id
+            WHERE cm.request_id = :rid
+            ORDER BY cm.timestamp ASC
+            LIMIT :lim OFFSET :off
+            """
+        ),
+        {"rid": request_id, "lim": limit, "off": skip},
+    ).fetchall()
+
+    # ── 4. Audit: record that this admin viewed the chat history ───────────
+    record_audit_action(
+        session=session,
+        admin_id=admin.user.id,
+        action_type=AuditActionType.view_chat,
+        # target_user_id is not meaningful here (the subject is a request, not
+        # a single user), so we leave it null and store the request id in details.
+        target_user_id=None,
+        details={"help_request_id": request_id, "report_id": linked_report.id},
+    )
+    session.commit()
+
+    return [
+        {
+            "id": row.id,
+            "sender_id": row.sender_id,
+            "sender_name": row.sender_name,
+            "receiver_id": row.receiver_id,
+            "message": row.message,
+            "audio_url": row.audio_url,
+            "timestamp": row.timestamp,
+            "is_read": row.is_read,
+        }
+        for row in rows
+    ]

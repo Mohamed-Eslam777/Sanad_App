@@ -46,6 +46,7 @@ class AuditActionType(str, enum.Enum):
     dismiss     = "dismiss"
     assign_role = "assign_role"
     revoke_role = "revoke_role"
+    view_chat   = "view_chat"
 
 
 # ---------------------------------------------------------------------------
