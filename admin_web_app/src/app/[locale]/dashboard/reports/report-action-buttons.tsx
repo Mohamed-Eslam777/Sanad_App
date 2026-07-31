@@ -43,7 +43,8 @@ export function ReportActionButtons({
   const handleConfirm = () => {
     setError(null);
     startTransition(async () => {
-      const action = mode === "resolve" ? resolveReportAction : dismissReportAction;
+      const action =
+        mode === "resolve" ? resolveReportAction : dismissReportAction;
       const result = await action(locale, reportId, notes);
       if (result.ok) {
         setMode(null);
@@ -57,6 +58,7 @@ export function ReportActionButtons({
 
   return (
     <>
+      {/* ── Action buttons row ── */}
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -65,6 +67,7 @@ export function ReportActionButtons({
         >
           {resolveLabel}
         </button>
+
         <button
           type="button"
           onClick={() => setMode("dismiss")}
@@ -74,6 +77,7 @@ export function ReportActionButtons({
         </button>
       </div>
 
+      {/* ── Resolve / Dismiss Confirmation Modal ── */}
       {mode && (
         <div
           className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
@@ -87,6 +91,9 @@ export function ReportActionButtons({
               {mode === "resolve" ? confirmResolveTitle : confirmDismissTitle}
             </h2>
 
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              {notesPlaceholder} <span className="text-gray-400 font-normal">(اختياري)</span>
+            </label>
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
@@ -97,7 +104,9 @@ export function ReportActionButtons({
             />
 
             {error && (
-              <p className="text-sm text-red-600 dark:text-red-400 mb-3">{error}</p>
+              <p className="text-sm text-red-600 dark:text-red-400 mb-3">
+                {error}
+              </p>
             )}
 
             <div className="flex justify-end gap-2">

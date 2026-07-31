@@ -17,7 +17,7 @@ export default async function DashboardLayout({
   return (
     <div className="flex h-screen overflow-hidden bg-white dark:bg-[#121212]">
       <DashboardSidebar locale={locale} />
-      <div className="flex-1 flex flex-col min-h-0">
+      <div className="flex-1 w-full overflow-hidden flex flex-col min-h-0">
         <header className="flex items-center justify-end p-4 border-b border-[var(--color-border-light)] dark:border-white/10">
           <div className="flex items-center gap-3">
             <Suspense fallback={null}>
@@ -26,7 +26,7 @@ export default async function DashboardLayout({
             <ThemeToggle />
           </div>
         </header>
-        <main className="flex-1 overflow-y-auto p-8">{children}</main>
+        <main className="flex-1 min-w-0 overflow-y-auto p-8">{children}</main>
       </div>
     </div>
   );
