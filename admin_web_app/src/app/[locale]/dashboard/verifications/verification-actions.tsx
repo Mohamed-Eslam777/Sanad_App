@@ -77,7 +77,7 @@ export function VerificationActions({
         <button
           type="button"
           onClick={() => setMode("approve")}
-          className="text-xs font-medium px-3 py-1.5 rounded-[var(--radius-card)] bg-[var(--color-primary)] text-white hover:opacity-90 transition-opacity"
+          className="text-xs font-medium px-3 py-1.5 rounded-[var(--radius-card)] border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)]/10 transition-colors"
         >
           {approveLabel}
         </button>

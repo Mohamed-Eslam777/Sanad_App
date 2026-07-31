@@ -3,6 +3,8 @@ import { IdentityCompareModal } from "@/components/identity-compare-modal";
 import { VerificationActions } from "./verification-actions";
 import { fetchWithPermission } from "@/lib/dal";
 import type { PaginatedResponse, VolunteerAdminView } from "@/lib/types";
+import { Pagination } from "@/components/ui/pagination";
+import { approveVolunteerAction, rejectVolunteerAction } from "./actions";
 
 function getBasename(path: string | null | undefined): string | null {
   if (!path) return null;
@@ -18,15 +20,21 @@ function getImageUrl(path: string | null | undefined): string | null {
 
 export default async function VerificationsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ skip?: string }>;
 }) {
   const { locale } = await params;
+  const sp = await searchParams;
   const t = await getTranslations("VerificationsPage");
+
+  const skip = Math.max(0, parseInt(sp.skip ?? "0", 10) || 0);
+  const limit = 20;
 
   const result = await fetchWithPermission<PaginatedResponse<VolunteerAdminView>>(
     locale,
-    "/admin/verifications/pending?skip=0&limit=20"
+    `/admin/verifications/pending?skip=${skip}&limit=${limit}`
   );
 
   if (!result.ok) {
@@ -42,7 +50,7 @@ export default async function VerificationsPage({
     );
   }
 
-  const { items } = result.data;
+  const { items, total } = result.data;
 
   return (
     <>
@@ -67,7 +75,7 @@ export default async function VerificationsPage({
                     {t("colDetails")}
                   </th>
                   <th className="pb-3 pe-4 text-start font-semibold text-gray-700 dark:text-gray-300">
-                    {t("colDisability")}
+                    {t("colVolunteerId")}
                   </th>
                   <th className="pb-3 pe-4 text-start font-semibold text-gray-700 dark:text-gray-300">
                     {t("colIdentity")}
@@ -112,21 +120,17 @@ export default async function VerificationsPage({
                         </div>
                       </td>
                       <td className="py-3 pe-4 text-gray-800 dark:text-gray-200 whitespace-nowrap">
-                        {volunteer.phone}
+                        <div className="text-start">
+                          <span dir="ltr" className="inline-block text-end">
+                            {volunteer.phone}
+                          </span>
+                        </div>
                       </td>
                       <td className="py-3 pe-4 text-gray-800 dark:text-gray-200 whitespace-nowrap">
                         {volunteer.gender} · {volunteer.age}
                       </td>
-                      <td className="py-3 pe-4">
-                        {volunteer.disability_type ? (
-                          <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
-                            {volunteer.disability_type}
-                          </span>
-                        ) : (
-                          <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400">
-                            {t("noneLabel")}
-                          </span>
-                        )}
+                      <td className="py-3 pe-4 text-gray-800 dark:text-gray-200 whitespace-nowrap font-medium">
+                        #{volunteer.id}
                       </td>
                       <td className="py-3 pe-4">
                         {idCardUrl ? (
@@ -138,6 +142,19 @@ export default async function VerificationsPage({
                             selfieAlt=""
                             selfieLabel={t("modalSelfieLabel")}
                             noImageLabel={t("noneLabel")}
+                            viewDocumentsLabel="عرض الوثائق"
+                            approveLabel={t("approveLabel")}
+                            rejectLabel={t("rejectLabel")}
+                            cancelLabel={t("cancelLabel")}
+                            rejectReasonPlaceholder={t("rejectReasonPlaceholder")}
+                            onApprove={async () => {
+                              "use server";
+                              return await approveVolunteerAction(locale, volunteer.id);
+                            }}
+                            onReject={async (reason: string) => {
+                              "use server";
+                              return await rejectVolunteerAction(locale, volunteer.id, reason);
+                            }}
                           />
                         ) : (
                           <span className="text-gray-400">{t("noIdentity")}</span>
@@ -164,6 +181,10 @@ export default async function VerificationsPage({
               </tbody>
             </table>
           </div>
+        )}
+        
+        {total > 0 && (
+          <Pagination total={total} skip={skip} limit={limit} />
         )}
       </div>
     </>
