@@ -19,17 +19,23 @@ class IndividualRepository {
   IndividualRepository({ApiClient? client}) : _client = client ?? ApiClient();
 
   /// Fetches the current individual's help requests.
-  Future<IndividualResult<List<HelpRequestModel>>> fetchMyRequests(int individualId) async {
+  Future<IndividualResult<List<HelpRequestModel>>> fetchMyRequests(
+    int individualId,
+  ) async {
     try {
       final uri = Uri.parse(ApiConstants.myRequestsUrl);
       final response = await _client.get(uri);
 
       if (response.statusCode == 200) {
         final List<dynamic> data = json.decode(utf8.decode(response.bodyBytes));
-        final requests = data.map((json) => HelpRequestModel.fromJson(json)).toList();
+        final requests = data
+            .map((json) => HelpRequestModel.fromJson(json))
+            .toList();
         return IndividualResult.success(requests);
       } else {
-        return IndividualResult.failure('فشل في تحميل الطلبات (${response.statusCode})');
+        return IndividualResult.failure(
+          'فشل في تحميل الطلبات (${response.statusCode})',
+        );
       }
     } catch (e) {
       return IndividualResult.failure('خطأ في الاتصال: $e');
@@ -48,11 +54,11 @@ class IndividualRepository {
     try {
       final uri = Uri.parse(ApiConstants.createHelpRequestUrl);
       var request = http.MultipartRequest("POST", uri);
-      
+
       request.fields['request_type'] = requestType;
       request.fields['description'] = description;
       request.fields['location'] = location;
-      
+
       if (latitude != null && longitude != null) {
         request.fields['latitude'] = latitude.toString();
         request.fields['longitude'] = longitude.toString();
@@ -63,7 +69,9 @@ class IndividualRepository {
       if (response.statusCode == 200) {
         return IndividualResult.success(null);
       } else {
-        return IndividualResult.failure('فشل في إنشاء الطلب (${response.statusCode})');
+        return IndividualResult.failure(
+          'فشل في إنشاء الطلب (${response.statusCode})',
+        );
       }
     } catch (e) {
       return IndividualResult.failure('خطأ في الاتصال: $e');
@@ -71,7 +79,10 @@ class IndividualRepository {
   }
 
   /// Cancels an existing help request.
-  Future<IndividualResult<void>> cancelRequest(int requestId, int individualId) async {
+  Future<IndividualResult<void>> cancelRequest(
+    int requestId,
+    int individualId,
+  ) async {
     try {
       final uri = Uri.parse(ApiConstants.cancelRequestUrl(requestId));
       var request = http.MultipartRequest("PATCH", uri);
@@ -81,7 +92,9 @@ class IndividualRepository {
       if (response.statusCode == 200) {
         return IndividualResult.success(null);
       } else {
-        return IndividualResult.failure('فشل في إلغاء الطلب (${response.statusCode})');
+        return IndividualResult.failure(
+          'فشل في إلغاء الطلب (${response.statusCode})',
+        );
       }
     } catch (e) {
       return IndividualResult.failure('خطأ في الاتصال: $e');
@@ -89,7 +102,10 @@ class IndividualRepository {
   }
 
   /// Responds to a volunteer's offer (action = 'accept' or 'reject').
-  Future<IndividualResult<void>> respondToVolunteer(int requestId, String action) async {
+  Future<IndividualResult<void>> respondToVolunteer(
+    int requestId,
+    String action,
+  ) async {
     try {
       final uri = Uri.parse(ApiConstants.respondToVolunteerUrl(requestId));
       var request = http.MultipartRequest("POST", uri);
@@ -100,7 +116,9 @@ class IndividualRepository {
       if (response.statusCode == 200) {
         return IndividualResult.success(null);
       } else {
-        return IndividualResult.failure('فشل في الاستجابة للمتطوع (${response.statusCode})');
+        return IndividualResult.failure(
+          'فشل في الاستجابة للمتطوع (${response.statusCode})',
+        );
       }
     } catch (e) {
       return IndividualResult.failure('خطأ في الاتصال: $e');
@@ -116,7 +134,9 @@ class IndividualRepository {
       if (response.statusCode == 200) {
         return IndividualResult.success(null);
       } else {
-        return IndividualResult.failure('فشل في إنهاء الطلب (${response.statusCode})');
+        return IndividualResult.failure(
+          'فشل في إنهاء الطلب (${response.statusCode})',
+        );
       }
     } catch (e) {
       return IndividualResult.failure('خطأ في الاتصال: $e');

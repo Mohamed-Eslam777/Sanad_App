@@ -24,3 +24,4 @@ class Report(SQLModel, table=True):
     status: ReportStatus = Field(default=ReportStatus.pending)
     resolved_at: Optional[str] = Field(default=None)
     admin_notes: Optional[str] = Field(default=None)
+    help_request_id: Optional[int] = Field(default=None, sa_column=Column(Integer, ForeignKey("helprequest.id", ondelete="SET NULL"), index=True, nullable=True))

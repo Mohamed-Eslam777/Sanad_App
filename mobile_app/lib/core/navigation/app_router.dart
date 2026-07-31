@@ -6,12 +6,7 @@ import 'package:mobile_app/core/di/locator.dart';
 import 'package:mobile_app/core/services/websocket_service.dart';
 import 'package:mobile_app/features/accessibility/logic/cubit/accessibility_cubit.dart';
 import 'package:mobile_app/features/accessibility/ui/screens/visually_impaired_screen.dart';
-import 'package:mobile_app/features/admin/data/repositories/admin_repository.dart';
-import 'package:mobile_app/features/admin/logic/cubit/admin_dashboard_cubit.dart';
-import 'package:mobile_app/features/admin/logic/cubit/admin_user_details_cubit.dart';
-import 'package:mobile_app/features/admin/ui/screens/admin_dashboard_screen.dart';
-import 'package:mobile_app/features/admin/ui/screens/admin_reports_screen.dart';
-import 'package:mobile_app/features/admin/ui/screens/admin_user_details_screen.dart';
+import 'package:mobile_app/features/admin/ui/screens/admin_redirect_screen.dart';
 import 'package:mobile_app/features/auth/logic/cubit/forgot_password_cubit.dart';
 import 'package:mobile_app/features/auth/logic/cubit/login_cubit.dart';
 import 'package:mobile_app/features/auth/logic/cubit/register_cubit.dart';
@@ -65,8 +60,6 @@ class AppRouter {
   static const String volunteerMap = '/volunteer/:userId/map';
   static const String chat = '/chat/:requestId';
   static const String adminDashboard = '/admin';
-  static const String adminUserDetails = '/admin/users/:userId';
-  static const String adminReports = '/admin/reports';
   static const String profileSettings = '/profile/:userId';
   static const String publicProfile = '/public-profile/:userId';
 
@@ -228,38 +221,13 @@ class AppRouter {
       ),
 
       // ── Admin ──────────────────────────────────────────────────────────
+      // The admin panel has moved to a dedicated Next.js web application.
+      // This route shows a redirect screen that links to the web panel.
       GoRoute(
         path: '/admin',
         name: 'adminDashboard',
-        builder: (BuildContext context, GoRouterState state) => BlocProvider(
-          create: (_) => AdminDashboardCubit(
-            repository: locator<AdminRepository>(),
-          ),
-          child: const AdminDashboardScreen(),
-        ),
-      ),
-      GoRoute(
-        path: '/admin/users/:userId',
-        name: 'adminUserDetails',
-        builder: (BuildContext context, GoRouterState state) {
-          final extra = state.extra as Map<String, dynamic>;
-          return BlocProvider(
-            create: (_) => AdminUserDetailsCubit(
-              repository: locator<AdminRepository>(),
-              userId: extra['userId'] as int,
-            ),
-            child: AdminUserDetailsScreen(
-              userId: extra['userId'] as int,
-              userName: extra['userName'] as String,
-            ),
-          );
-        },
-      ),
-      GoRoute(
-        path: '/admin/reports',
-        name: 'adminReports',
         builder: (BuildContext context, GoRouterState state) =>
-            const AdminReportsScreen(),
+            const AdminRedirectScreen(),
       ),
 
       // ── Profile ────────────────────────────────────────────────────────

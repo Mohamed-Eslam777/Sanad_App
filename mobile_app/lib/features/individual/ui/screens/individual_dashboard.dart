@@ -109,8 +109,16 @@ class _IndividualDashboardState extends State<IndividualDashboard> with Accessib
         ),
       );
     } else {
-      cubit.emit(IndividualDashboardError(
-        errorMessage: result.error ?? 'حدث خطأ أثناء إكمال الطلب',
+      // Show error directly — the cubit has no public setError method and
+      // emitting from UI is incorrect. A SnackBar is the right approach here
+      // because this error path is triggered by a direct repository call, not
+      // through the cubit, so it never reaches BlocConsumer's listener.
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+          result.error ?? 'حدث خطأ أثناء إكمال الطلب',
+          style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: Colors.red,
       ));
       cubit.fetchDashboardData();
     }
@@ -157,6 +165,7 @@ class _IndividualDashboardState extends State<IndividualDashboard> with Accessib
           ),
           drawer: _buildDrawer(context),
           floatingActionButton: FloatingActionButton.extended(
+            key: const ValueKey('create_request_fab'),
             onPressed: () => _showCreateRequestDialog(context),
             backgroundColor: cs.primary,
             icon: const Icon(Icons.add, color: Colors.white),
@@ -181,6 +190,7 @@ class _IndividualDashboardState extends State<IndividualDashboard> with Accessib
                 await context.read<IndividualDashboardCubit>().fetchDashboardData();
               },
               child: ListView.builder(
+                key: const ValueKey('request_list'),
                 padding: const EdgeInsets.all(16),
                 itemCount: s.requests.length,
                 itemBuilder: (context, index) {

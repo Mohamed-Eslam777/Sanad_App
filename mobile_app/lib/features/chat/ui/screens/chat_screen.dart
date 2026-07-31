@@ -170,6 +170,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             ),
                           )
                         : ListView.builder(
+                            key: const ValueKey('messages_list'),
                             controller: _scrollController,
                             padding: const EdgeInsets.all(16),
                             itemCount: state.allMessages.length,

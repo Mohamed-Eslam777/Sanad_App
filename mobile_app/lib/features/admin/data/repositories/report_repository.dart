@@ -2,12 +2,25 @@ import 'dart:convert';
 
 import 'package:mobile_app/core/config/api_constants.dart';
 import 'package:mobile_app/core/services/api_service.dart';
-import 'package:mobile_app/features/admin/data/repositories/admin_repository.dart';
+
+/// Lightweight result wrapper for report API calls.
+///
+/// Originally defined in `admin_repository.dart`; inlined here after the
+/// admin feature was removed from mobile so that [ReportRepository] — still
+/// needed by the public-profile "report user" flow — stays self-contained.
+class AdminResult<T> {
+  final T? data;
+  final String? error;
+
+  const AdminResult._({this.data, this.error});
+
+  factory AdminResult.success(T data) => AdminResult._(data: data);
+  factory AdminResult.failure(String error) => AdminResult._(error: error);
+
+  bool get isSuccess => error == null;
+}
 
 /// Repository for all Report-related API calls.
-///
-/// Uses [AdminResult] (defined in admin_repository.dart) for unified
-/// success/failure handling, matching the existing admin feature pattern.
 class ReportRepository {
   final ApiClient _apiClient;
 

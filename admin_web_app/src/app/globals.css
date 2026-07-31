@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-primary: #008080;
+  --color-primary-dark: #004d40;
+  --color-secondary: #20b2aa;
+  --color-surface-light: #ffffff;
+  --color-surface-dark: #1e1e1e;
+  --color-input-light: #f9f9f9;
+  --color-border-light: #e0e0e0;
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --font-sans: var(--font-cairo);
+}

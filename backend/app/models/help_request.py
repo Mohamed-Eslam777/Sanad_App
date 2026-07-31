@@ -1,5 +1,6 @@
 from sqlmodel import SQLModel, Field
 from sqlalchemy import Column, Integer, ForeignKey
+from sqlalchemy import Enum as SAEnum
 from datetime import datetime
 from enum import Enum
 
@@ -24,6 +25,17 @@ class HelpRequest(SQLModel, table=True):
     location: str
     latitude: float | None = None   # GPS coordinates
     longitude: float | None = None  # GPS coordinates
-    status: HelpRequestStatus = Field(default=HelpRequestStatus.PENDING, index=True)
+    status: HelpRequestStatus = Field(
+        default=HelpRequestStatus.PENDING,
+        sa_column=Column(
+            SAEnum(
+                HelpRequestStatus,
+                values_callable=lambda x: [e.value for e in x],
+            ),
+            index=True,
+            default=HelpRequestStatus.PENDING,
+            nullable=False,
+        ),
+    )
     created_at: str = Field(default_factory=lambda: datetime.now().isoformat())
     updated_at: str = Field(default_factory=lambda: datetime.now().isoformat())
