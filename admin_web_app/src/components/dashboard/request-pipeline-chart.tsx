@@ -1,15 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  ResponsiveContainer,
-  Cell,
-  LabelList,
-} from "recharts";
+
 
 interface RequestPipelineChartProps {
   completed: number;
@@ -60,47 +52,31 @@ export function RequestPipelineChart({
             </p>
           </div>
         ) : (
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={data}
-              layout="vertical"
-              margin={{ top: 0, right: 40, bottom: 0, left: 0 }}
-              barCategoryGap="28%"
-            >
-              <XAxis type="number" hide />
-              <YAxis
-                type="category"
-                dataKey="name"
-                axisLine={false}
-                tickLine={false}
-                width={90}
-                tick={{
-                  fontSize: 13,
-                  fill: "#6b7280",
-                }}
-              />
-              <Bar
-                dataKey="value"
-                radius={[0, 6, 6, 0]}
-                animationBegin={500}
-                animationDuration={800}
-              >
-                {data.map((entry, i) => (
-                  <Cell key={i} fill={entry.color} />
-                ))}
-                <LabelList
-                  dataKey="value"
-                  position="right"
-                  style={{
-                    fontSize: "13px",
-                    fontWeight: 600,
-                    fill: "#374151",
-                  }}
-                  formatter={((v: unknown) => Number(v ?? 0).toLocaleString()) as never}
-                />
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          <div className="w-full h-full flex flex-col justify-center">
+            {data.map((entry, i) => {
+              const maxVal = Math.max(...data.map((d) => d.value));
+              const percent = maxVal > 0 ? (entry.value / maxVal) * 100 : 0;
+              return (
+                <div key={i} className="flex items-center gap-4 mb-4 last:mb-0">
+                  <span className="w-28 text-sm font-medium text-gray-700 dark:text-gray-300 truncate">
+                    {entry.name}
+                  </span>
+                  <div className="flex-1 h-4 bg-gray-100 dark:bg-white/10 rounded-full overflow-hidden flex items-center">
+                    <div
+                      className="h-full rounded-full transition-all duration-1000 ease-out"
+                      style={{
+                        width: `${percent}%`,
+                        backgroundColor: entry.color,
+                      }}
+                    />
+                  </div>
+                  <span className="w-12 text-sm font-semibold text-gray-700 dark:text-gray-300 text-end">
+                    {entry.value.toLocaleString()}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
     </motion.div>
