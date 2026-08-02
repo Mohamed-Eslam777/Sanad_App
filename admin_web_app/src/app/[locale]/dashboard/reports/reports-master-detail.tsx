@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import type { ReportAdminView } from "@/lib/types";
 import { ReportActionButtons } from "./report-action-buttons";
 import { ReasonCell } from "./reason-cell";
@@ -103,7 +104,7 @@ function statusBadge(s: string, t: ReportsDict) {
 
 // ── Component ──────────────────────────────────────────────────────────────
 
-function CopyButton({ text }: { text: string }) {
+function CopyButton({ text, copyTitle }: { text: string; copyTitle: string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = (e: React.MouseEvent) => {
@@ -121,7 +122,7 @@ function CopyButton({ text }: { text: string }) {
       type="button"
       onClick={handleCopy}
       className="ms-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors inline-flex items-center justify-center p-1 rounded hover:bg-gray-200 dark:hover:bg-white/10"
-      title="Copy to clipboard"
+      title={copyTitle}
     >
       {copied ? (
         <span className="text-[12px] text-green-600 leading-none font-bold">✓</span>
@@ -138,6 +139,7 @@ export function ReportsMasterDetailLayout({
   paginationNode,
   t,
 }: ReportsMasterDetailLayoutProps) {
+  const tc = useTranslations("ReportsPage");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const selectedReport = items.find((r) => r.id === selectedId);
 
@@ -187,7 +189,7 @@ export function ReportsMasterDetailLayout({
       .catch((err: unknown) => {
         if (!cancelled) {
           setErrorMsg(
-            err instanceof Error ? err.message : "Failed to load chat history."
+            err instanceof Error ? err.message : tc("chatFailedToLoadFallback")
           );
           setStatus("error");
         }
@@ -280,7 +282,7 @@ export function ReportsMasterDetailLayout({
                   </p>
                   <p className="text-sm text-gray-600 dark:text-gray-400 flex items-center mt-0.5">
                     <span className="truncate">{selectedReport.reporter_email}</span>
-                    <CopyButton text={selectedReport.reporter_email} />
+                    <CopyButton text={selectedReport.reporter_email} copyTitle={tc("chatCopyToClipboard")} />
                   </p>
                 </div>
                 <div className="hidden md:block w-px bg-[var(--color-border-light)] dark:bg-white/10 shrink-0" />
@@ -298,7 +300,7 @@ export function ReportsMasterDetailLayout({
                   </p>
                   <p className="text-sm text-gray-600 dark:text-gray-400 flex items-center mt-0.5">
                     <span className="truncate">{selectedReport.reported_user_email}</span>
-                    <CopyButton text={selectedReport.reported_user_email} />
+                    <CopyButton text={selectedReport.reported_user_email} copyTitle={tc("chatCopyToClipboard")} />
                   </p>
                 </div>
               </div>
@@ -317,7 +319,7 @@ export function ReportsMasterDetailLayout({
               {!selectedReport.help_request_id ? (
                 <div className="h-full flex flex-col items-center justify-center py-12 gap-2 text-gray-400">
                   <span className="text-2xl">💬</span>
-                  <p className="text-sm">No chat associated with this report.</p>
+                  <p className="text-sm">{tc("chatNoAssociation")}</p>
                 </div>
               ) : (
                 <>
@@ -335,7 +337,7 @@ export function ReportsMasterDetailLayout({
                         ✕
                       </div>
                       <p className="text-sm font-medium text-red-600 dark:text-red-400">
-                        Failed to load
+                        {tc("chatFailedToLoad")}
                       </p>
                       <p className="text-xs text-gray-500 dark:text-gray-400 text-center max-w-xs">
                         {errorMsg}
@@ -348,7 +350,7 @@ export function ReportsMasterDetailLayout({
                     <div className="h-full flex flex-col items-center justify-center py-12 gap-2">
                       <div className="text-3xl opacity-50">💬</div>
                       <p className="text-sm text-gray-500 dark:text-gray-400">
-                        No messages in this conversation.
+                        {tc("chatNoMessages")}
                       </p>
                     </div>
                   )}
@@ -406,7 +408,7 @@ export function ReportsMasterDetailLayout({
                                   !isFirst ? "text-[var(--color-primary)] dark:text-blue-400" : "text-blue-600 dark:text-blue-400"
                                 }`}
                               >
-                                Voice message
+                                {tc("chatVoiceMessage")}
                               </a>
                             </div>
                           )}
@@ -421,7 +423,7 @@ export function ReportsMasterDetailLayout({
                                     : "text-gray-400 dark:text-gray-500"
                                 }`}
                               >
-                                {msg.is_read ? "✓ Read" : "Unread"}
+                                {msg.is_read ? tc("chatRead") : tc("chatUnread")}
                               </span>
                             </div>
                           )}

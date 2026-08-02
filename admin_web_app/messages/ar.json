@@ -28,7 +28,8 @@
     "chartUserComposition": "توزيع المستخدمين",
     "chartRequestPipeline": "حالة الطلبات",
     "admins": "المسؤولون",
-    "chartNoRequests": "لا توجد طلبات لعرضها"
+    "chartNoRequests": "لا توجد طلبات لعرضها",
+    "chartUsersLabel": "مستخدم"
   },
   "VerificationsPage": {
     "title": "قائمة انتظار توثيق المتطوعين",
@@ -52,7 +53,8 @@
     "cancelLabel": "إلغاء",
     "rejectReasonLabel": "سبب الرفض",
     "rejectReasonPlaceholder": "اكتب سبب رفض طلب التوثيق...",
-    "confirmRejectLabel": "تأكيد الرفض"
+    "confirmRejectLabel": "تأكيد الرفض",
+    "viewDocumentsLabel": "عرض الوثائق"
   },
   "UsersPage": {
     "title": "إدارة المستخدمين",
@@ -92,7 +94,8 @@
     "deleteWarningText": "هذا الإجراء نهائي ولا يمكن التراجع عنه. سيتم إخفاء بيانات المستخدم الشخصية بشكل دائم.",
     "deleteConfirmInputLabel": "اكتب اسم المستخدم للتأكيد:",
     "searchLabel": "بحث",
-    "searchPlaceholder": "ابحث بالاسم أو الإيميل أو الهاتف..."
+    "searchPlaceholder": "ابحث بالاسم أو الإيميل أو الهاتف...",
+    "moreActionsLabel": "المزيد من الإجراءات"
   },
   "ReportsPage": {
     "title": "إدارة البلاغات",
@@ -120,6 +123,22 @@
     "confirmDismissTitle": "تأكيد رفض البلاغ",
     "notesPlaceholder": "ملاحظات (اختياري)...",
     "confirmLabel": "تأكيد",
-    "cancelLabel": "إلغاء"
+    "cancelLabel": "إلغاء",
+    "chatNoAssociation": "لا توجد محادثة مرتبطة بهذا البلاغ.",
+    "chatFailedToLoad": "فشل التحميل",
+    "chatNoMessages": "لا توجد رسائل في هذه المحادثة.",
+    "chatVoiceMessage": "رسالة صوتية",
+    "chatCopyToClipboard": "نسخ إلى الحافظة",
+    "chatRead": "✓ مقروءة",
+    "chatUnread": "غير مقروءة",
+    "chatFailedToLoadFallback": "فشل تحميل محادثة البلاغ."
+  },
+  "DashboardStates": {
+    "errorHeading": "حدث خطأ ما",
+    "errorDescription": "حدث خطأ غير متوقع أثناء تحميل هذه الصفحة. يرجى المحاولة مرة أخرى.",
+    "errorRetryLabel": "حاول مجدداً",
+    "notFoundHeading": "الصفحة غير موجودة",
+    "notFoundDescription": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها.",
+    "notFoundBackLabel": "العودة إلى لوحة التحكم"
   }
 }

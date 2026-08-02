@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useTranslations } from "next-intl";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 
 interface UserCompositionChartProps {
@@ -26,6 +27,7 @@ export function UserCompositionChart({
   adminsLabel,
   title,
 }: UserCompositionChartProps) {
+  const tc = useTranslations("DashboardPage");
   const data = [
     { name: volunteersLabel, value: volunteers },
     { name: individualsLabel, value: individuals },
@@ -87,7 +89,7 @@ export function UserCompositionChart({
                 dominantBaseline="central"
                 className="fill-gray-400 text-[10px]"
               >
-                users
+                {tc("chartUsersLabel")}
               </text>
             </PieChart>
           </ResponsiveContainer>

@@ -2,6 +2,7 @@
 
 import { useState, useTransition, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   deleteUserAction,
   toggleUserStatusAction,
@@ -60,6 +61,7 @@ export function UserActionsDropdown({
   confirmLabel,
   cancelLabel,
 }: UserActionsDropdownProps) {
+  const t = useTranslations("UsersPage");
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"message" | "status" | "delete" | null>(null);
@@ -151,7 +153,7 @@ export function UserActionsDropdown({
           onClick={() => setMenuOpen(!menuOpen)}
           disabled={isAdmin}
           className="p-1.5 rounded-full text-gray-500 hover:text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-white/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-          title="More Actions"
+          title={t("moreActionsLabel")}
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
         </button>

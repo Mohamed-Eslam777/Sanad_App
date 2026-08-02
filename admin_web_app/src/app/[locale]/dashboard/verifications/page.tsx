@@ -142,7 +142,7 @@ export default async function VerificationsPage({
                             selfieAlt=""
                             selfieLabel={t("modalSelfieLabel")}
                             noImageLabel={t("noneLabel")}
-                            viewDocumentsLabel="عرض الوثائق"
+                            viewDocumentsLabel={t("viewDocumentsLabel")}
                             approveLabel={t("approveLabel")}
                             rejectLabel={t("rejectLabel")}
                             cancelLabel={t("cancelLabel")}
