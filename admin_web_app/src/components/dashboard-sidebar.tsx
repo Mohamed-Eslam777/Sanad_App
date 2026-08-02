@@ -1,4 +1,4 @@
-import { Flag, LayoutDashboard, UserCheck, Users } from "lucide-react";
+import { Flag, LayoutDashboard, ScrollText, UserCheck, Users } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { NavLink } from "@/components/nav-link";
 import { LogoutButton } from "@/components/logout-button";
@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { key: "verifications", href: "/dashboard/verifications", icon: UserCheck },
   { key: "users", href: "/dashboard/users", icon: Users },
   { key: "reports", href: "/dashboard/reports", icon: Flag },
+  { key: "auditLogs", href: "/dashboard/audit-logs", icon: ScrollText },
 ] as const;
 
 const BASE_CLASS =

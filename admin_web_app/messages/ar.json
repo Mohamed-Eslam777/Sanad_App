@@ -11,6 +11,7 @@
     "verifications": "طلبات توثيق المتطوعين",
     "users": "المستخدمون",
     "reports": "البلاغات",
+    "auditLogs": "سجل الإجراءات",
     "logout": "تسجيل الخروج"
   },
   "DashboardPage": {
@@ -132,6 +133,30 @@
     "chatRead": "✓ مقروءة",
     "chatUnread": "غير مقروءة",
     "chatFailedToLoadFallback": "فشل تحميل محادثة البلاغ."
+  },
+  "AuditLogsPage": {
+    "title": "سجل الإجراءات الإدارية",
+    "accessDenied": "لا تملك الصلاحية اللازمة لعرض هذه الصفحة.",
+    "empty": "لا توجد إجراءات مسجلة.",
+    "colAdmin": "المشرف",
+    "colAction": "الإجراء",
+    "colTargetUser": "المستخدم المستهدف",
+    "colDetails": "التفاصيل",
+    "colDate": "التاريخ",
+    "actionApprove": "قبول",
+    "actionReject": "رفض",
+    "actionSuspend": "حظر",
+    "actionUnsuspend": "إلغاء الحظر",
+    "actionDelete": "حذف",
+    "actionWarn": "تحذير",
+    "actionMessage": "رسالة",
+    "actionVerify": "توثيق",
+    "actionResolve": "حل بلاغ",
+    "actionDismiss": "رفض بلاغ",
+    "actionAssignRole": "تعيين دور",
+    "actionRevokeRole": "سحب دور",
+    "actionViewChat": "عرض محادثة",
+    "actionUnknown": "غير معروف"
   },
   "DashboardStates": {
     "errorHeading": "حدث خطأ ما",

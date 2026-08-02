@@ -21,6 +21,15 @@ export interface VolunteerAdminView extends UserAdminView {
   completed_requests: number;
 }
 
+export interface AuditLogView {
+  id: string;
+  admin_id: number;
+  action_type: string;
+  target_user_id?: number | null;
+  details?: Record<string, unknown> | null;
+  created_at?: string | null;
+}
+
 export interface PaginatedResponse<T> {
   items: T[];
   total: number;

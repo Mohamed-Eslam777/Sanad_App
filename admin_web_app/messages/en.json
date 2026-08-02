@@ -11,6 +11,7 @@
     "verifications": "Verification Queue",
     "users": "Users",
     "reports": "Reports",
+    "auditLogs": "Audit Logs",
     "logout": "Logout"
   },
   "DashboardPage": {
@@ -132,6 +133,30 @@
     "chatRead": "✓ Read",
     "chatUnread": "Unread",
     "chatFailedToLoadFallback": "Failed to load chat history."
+  },
+  "AuditLogsPage": {
+    "title": "Admin Action Audit Log",
+    "accessDenied": "You do not have permission to view this page.",
+    "empty": "No audit log entries found.",
+    "colAdmin": "Admin",
+    "colAction": "Action",
+    "colTargetUser": "Target User",
+    "colDetails": "Details",
+    "colDate": "Date",
+    "actionApprove": "Approve",
+    "actionReject": "Reject",
+    "actionSuspend": "Suspend",
+    "actionUnsuspend": "Unsuspend",
+    "actionDelete": "Delete",
+    "actionWarn": "Warn",
+    "actionMessage": "Message",
+    "actionVerify": "Verify",
+    "actionResolve": "Resolve",
+    "actionDismiss": "Dismiss",
+    "actionAssignRole": "Assign Role",
+    "actionRevokeRole": "Revoke Role",
+    "actionViewChat": "View Chat",
+    "actionUnknown": "Unknown"
   },
   "DashboardStates": {
     "errorHeading": "Something went wrong",
