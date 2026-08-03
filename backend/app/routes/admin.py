@@ -134,6 +134,7 @@ class AuditLogView(BaseModel):
 
     id: str
     admin_id: int
+    admin_name: Optional[str] = None
     action_type: str
     target_user_id: Optional[int] = None
     details: Optional[dict] = None
@@ -874,32 +875,33 @@ def list_audit_logs(
     params: dict[str, Any] = {"lim": limit, "off": skip}
 
     if admin_id is not None:
-        conditions.append("admin_id = :admin_id")
+        conditions.append("al.admin_id = :admin_id")
         params["admin_id"] = admin_id
     if action_type is not None:
-        conditions.append("action_type = :action_type")
+        conditions.append("al.action_type = :action_type")
         params["action_type"] = action_type
     if date_from is not None:
-        conditions.append("created_at >= :date_from")
+        conditions.append("al.created_at >= :date_from")
         params["date_from"] = date_from.isoformat()
     if date_to is not None:
-        conditions.append("created_at <= :date_to")
+        conditions.append("al.created_at <= :date_to")
         params["date_to"] = date_to.isoformat()
 
     where_clause = " AND ".join(conditions)
 
     total: int = session.execute(
-        text(f"SELECT COUNT(*) FROM audit_logs WHERE {where_clause}"),
+        text(f"SELECT COUNT(*) FROM audit_logs al WHERE {where_clause}"),
         params,
     ).scalar() or 0
 
     rows = session.execute(
         text(
             f"""
-            SELECT id, admin_id, action_type, target_user_id, details, created_at
-            FROM audit_logs
+            SELECT al.id, al.admin_id, al.action_type, al.target_user_id, al.details, al.created_at, u.name AS admin_name
+            FROM audit_logs al
+            LEFT JOIN "user" u ON al.admin_id = u.id
             WHERE {where_clause}
-            ORDER BY created_at DESC
+            ORDER BY al.created_at DESC
             LIMIT :lim OFFSET :off
             """
         ),
@@ -910,6 +912,7 @@ def list_audit_logs(
         AuditLogView(
             id=str(row.id),
             admin_id=row.admin_id,
+            admin_name=row.admin_name,
             action_type=row.action_type,
             target_user_id=row.target_user_id,
             details=row.details,
