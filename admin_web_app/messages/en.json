@@ -156,7 +156,21 @@
     "actionAssignRole": "Assign Role",
     "actionRevokeRole": "Revoke Role",
     "actionViewChat": "View Chat",
-    "actionUnknown": "Unknown"
+    "actionUnknown": "Unknown",
+    "details": {
+      "accountActive": "Account restored to active",
+      "accountSuspended": "Account suspended",
+      "deletedRole": "Deleted user with role: {role}",
+      "messageSent": "Message sent ({length} characters)",
+      "verifiedVolunteer": "Verified volunteer #{id}",
+      "rejectionReason": "Reason: {reason}",
+      "viewedChat": "Viewed chat for request #{requestId} (report #{reportId})",
+      "resolvedReport": "Resolved report #{id}",
+      "dismissedReport": "Dismissed report #{id}",
+      "assignedRole": "Assigned role: {role}",
+      "revokedRole": "Revoked role: {role}",
+      "revokedAllRoles": "Revoked all roles"
+    }
   },
   "DashboardStates": {
     "errorHeading": "Something went wrong",

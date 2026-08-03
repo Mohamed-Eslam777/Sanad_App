@@ -156,7 +156,21 @@
     "actionAssignRole": "تعيين دور",
     "actionRevokeRole": "سحب دور",
     "actionViewChat": "عرض محادثة",
-    "actionUnknown": "غير معروف"
+    "actionUnknown": "غير معروف",
+    "details": {
+      "accountActive": "تم استعادة الحساب",
+      "accountSuspended": "تم تعليق الحساب",
+      "deletedRole": "تم حذف مستخدم بدور: {role}",
+      "messageSent": "تم إرسال رسالة ({length} حرف)",
+      "verifiedVolunteer": "تم توثيق المتطوع رقم #{id}",
+      "rejectionReason": "السبب: {reason}",
+      "viewedChat": "تم عرض محادثة الطلب #{requestId} (بلاغ #{reportId})",
+      "resolvedReport": "تم حل البلاغ #{id}",
+      "dismissedReport": "تم رفض البلاغ #{id}",
+      "assignedRole": "تم تعيين الدور: {role}",
+      "revokedRole": "تم سحب الدور: {role}",
+      "revokedAllRoles": "تم سحب جميع الأدوار"
+    }
   },
   "DashboardStates": {
     "errorHeading": "حدث خطأ ما",
