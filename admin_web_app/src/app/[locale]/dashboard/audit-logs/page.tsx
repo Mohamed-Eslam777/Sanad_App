@@ -240,31 +240,27 @@ export default async function AuditLogsPage({
           <p className="text-gray-600 dark:text-gray-400">{t("empty")}</p>
         ) : (
           <div className="overflow-x-auto">
-            {/* Requirement 5 — table-fixed + fixed column widths */}
+            {/* table-fixed + fixed column widths */}
             <table className="w-full table-fixed text-sm text-start">
               <colgroup>
+                <col className="w-44" />
                 <col className="w-28" />
                 <col className="w-36" />
-                <col className="w-28" />
                 <col />
-                <col className="w-44" />
               </colgroup>
               <thead>
                 <tr className="border-b border-[var(--color-border-light)] dark:border-white/10">
+                  <th className="pb-3 pe-4 text-start font-semibold text-gray-700 dark:text-gray-300">
+                    {t("colDate")}
+                  </th>
                   <th className="pb-3 pe-4 text-start font-semibold text-gray-700 dark:text-gray-300">
                     {t("colAdmin")}
                   </th>
                   <th className="pb-3 pe-4 text-start font-semibold text-gray-700 dark:text-gray-300">
                     {t("colAction")}
                   </th>
-                  <th className="pb-3 pe-4 text-start font-semibold text-gray-700 dark:text-gray-300">
-                    {t("colTargetUser")}
-                  </th>
-                  <th className="pb-3 pe-4 text-start font-semibold text-gray-700 dark:text-gray-300">
-                    {t("colDetails")}
-                  </th>
                   <th className="pb-3 text-start font-semibold text-gray-700 dark:text-gray-300">
-                    {t("colDate")}
+                    {t("colDetails")}
                   </th>
                 </tr>
               </thead>
@@ -290,12 +286,17 @@ export default async function AuditLogsPage({
                       key={log.id}
                       className={`border-b border-[var(--color-border-light)] dark:border-white/10 last:border-0 ${zebraClass}`}
                     >
+                      {/* Date */}
+                      <td className="py-4 pe-4 text-gray-600 dark:text-gray-400 whitespace-nowrap text-xs">
+                        {formatDate(log.created_at, locale)}
+                      </td>
+
                       {/* Admin */}
                       <td className="py-4 pe-4 text-gray-800 dark:text-gray-200 font-medium whitespace-nowrap">
                         #{log.admin_id}
                       </td>
 
-                      {/* Action badge — Requirement 2 */}
+                      {/* Action badge */}
                       <td className="py-4 pe-4">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${badgeCls}`}
@@ -305,22 +306,12 @@ export default async function AuditLogsPage({
                         </span>
                       </td>
 
-                      {/* Target user */}
-                      <td className="py-4 pe-4 text-gray-800 dark:text-gray-200 whitespace-nowrap">
-                        {log.target_user_id != null ? `#${log.target_user_id}` : "-"}
-                      </td>
-
-                      {/* Details — Requirement 1 + truncate + title */}
+                      {/* Details */}
                       <td
-                        className="py-4 pe-4 text-gray-600 dark:text-gray-400 truncate max-w-0"
+                        className="py-4 text-gray-600 dark:text-gray-400 truncate max-w-0"
                         title={detailText !== "-" ? detailText : undefined}
                       >
                         {detailText}
-                      </td>
-
-                      {/* Date — Requirement 4 */}
-                      <td className="py-4 text-gray-600 dark:text-gray-400 whitespace-nowrap text-xs">
-                        {formatDate(log.created_at, locale)}
                       </td>
                     </tr>
                   );
