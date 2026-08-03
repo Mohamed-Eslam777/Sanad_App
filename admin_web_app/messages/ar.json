@@ -170,7 +170,16 @@
       "assignedRole": "تم تعيين الدور: {role}",
       "revokedRole": "تم سحب الدور: {role}",
       "revokedAllRoles": "تم سحب جميع الأدوار"
-    }
+    },
+    "filterAdminLabel": "المشرف",
+    "filterActionLabel": "نوع الإجراء",
+    "filterDateFromLabel": "من تاريخ",
+    "filterDateToLabel": "حتى تاريخ",
+    "filterAllAdmins": "جميع المشرفين",
+    "filterAllActions": "جميع الإجراءات",
+    "filterResetButton": "مسح الفلاتر",
+    "filterApplyButton": "تطبيق",
+    "dateClearLabel": "مسح"
   },
   "DashboardStates": {
     "errorHeading": "حدث خطأ ما",

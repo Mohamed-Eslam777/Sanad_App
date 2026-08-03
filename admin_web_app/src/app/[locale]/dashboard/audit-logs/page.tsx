@@ -1,7 +1,10 @@
 import { getTranslations } from "next-intl/server";
 import { fetchWithPermission } from "@/lib/dal";
-import type { PaginatedResponse, AuditLogView } from "@/lib/types";
+import type { PaginatedResponse, AuditLogView, UserAdminView } from "@/lib/types";
 import { Pagination } from "@/components/ui/pagination";
+import { FilterSelect } from "@/components/filter-select";
+import { DatePicker } from "@/components/date-picker";
+import { ClearFiltersLink } from "./audit-logs-filters";
 import {
   CheckCircle,
   ShieldCheck,
@@ -200,7 +203,13 @@ export default async function AuditLogsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ skip?: string }>;
+  searchParams: Promise<{
+    skip?: string;
+    admin_id?: string;
+    action_type?: string;
+    date_from?: string;
+    date_to?: string;
+  }>;
 }) {
   const { locale } = await params;
   const sp = await searchParams;
@@ -209,9 +218,38 @@ export default async function AuditLogsPage({
   const skip = Math.max(0, parseInt(sp.skip ?? "0", 10) || 0);
   const limit = 20;
 
+  // ── Requirement 1: build query string with optional filters ──────────────
+  const qp = new URLSearchParams();
+  qp.set("skip", String(skip));
+  qp.set("limit", String(limit));
+
+  const adminIdRaw = sp.admin_id?.trim();
+  if (adminIdRaw && /^\d+$/.test(adminIdRaw)) qp.set("admin_id", adminIdRaw);
+
+  const VALID_ACTION_TYPES = new Set(Object.keys(ACTION_TYPE_KEYS));
+  const actionTypeRaw = sp.action_type?.trim();
+  if (actionTypeRaw && VALID_ACTION_TYPES.has(actionTypeRaw))
+    qp.set("action_type", actionTypeRaw);
+
+  const dateFromRaw = sp.date_from?.trim();
+  if (dateFromRaw) qp.set("date_from", dateFromRaw);
+
+  const dateToRaw = sp.date_to?.trim();
+  if (dateToRaw) qp.set("date_to", dateToRaw);
+
+  // ── Requirement 2: fetch admin list (server-side, graceful fallback) ──────
+  const adminsResult = await fetchWithPermission<PaginatedResponse<UserAdminView>>(
+    locale,
+    "/admin/users?role=admin&limit=100"
+  );
+  const adminOptions: { id: number; name: string }[] = adminsResult.ok
+    ? adminsResult.data.items.map((u) => ({ id: u.id, name: u.name }))
+    : [];
+
+  // ── Main data fetch ───────────────────────────────────────────────────────
   const result = await fetchWithPermission<PaginatedResponse<AuditLogView>>(
     locale,
-    `/admin/audit-logs?skip=${skip}&limit=${limit}`
+    `/admin/audit-logs?${qp.toString()}`
   );
 
   if (!result.ok) {
@@ -229,13 +267,88 @@ export default async function AuditLogsPage({
 
   const { items, total } = result.data;
 
+  // ── Requirement 3: build action type options with translated labels ────────
+  const actionTypeOptions = Object.entries(ACTION_TYPE_KEYS).map(
+    ([value, i18nKey]) => ({ value, label: t(i18nKey as Parameters<typeof t>[0]) })
+  );
+
   return (
     <>
-      <h1 className="text-3xl font-bold text-[var(--color-primary)] dark:text-white mb-2">
+      <h1 className="text-3xl font-bold text-[var(--color-primary)] dark:text-white mb-6">
         {t("title")}
       </h1>
 
-      <div className="rounded-[var(--radius-card)] bg-white dark:bg-[var(--color-surface-dark)] border border-[var(--color-border-light)] dark:border-white/10 shadow p-6 mt-6">
+      {/* ── Filters bar ── */}
+      <form method="get" className="flex flex-wrap items-end gap-4 mb-6">
+        {/* Admin */}
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-gray-600 dark:text-gray-400">
+            {t("filterAdminLabel")}
+          </label>
+          <FilterSelect
+            name="admin_id"
+            defaultValue={qp.get("admin_id") ?? ""}
+            placeholder={t("filterAllAdmins")}
+            options={adminOptions.map((a) => ({ value: String(a.id), label: a.name }))}
+          />
+        </div>
+
+        {/* Action type */}
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-gray-600 dark:text-gray-400">
+            {t("filterActionLabel")}
+          </label>
+          <FilterSelect
+            name="action_type"
+            defaultValue={qp.get("action_type") ?? ""}
+            placeholder={t("filterAllActions")}
+            options={actionTypeOptions}
+          />
+        </div>
+
+        {/* Date from */}
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-gray-600 dark:text-gray-400">
+            {t("filterDateFromLabel")}
+          </label>
+          <DatePicker
+            name="date_from"
+            defaultValue={qp.get("date_from") ?? ""}
+            placeholder={t("filterDateFromLabel")}
+            clearLabel={t("dateClearLabel")}
+            locale={locale}
+          />
+        </div>
+
+        {/* Date to */}
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-gray-600 dark:text-gray-400">
+            {t("filterDateToLabel")}
+          </label>
+          <DatePicker
+            name="date_to"
+            defaultValue={qp.get("date_to") ?? ""}
+            placeholder={t("filterDateToLabel")}
+            clearLabel={t("dateClearLabel")}
+            locale={locale}
+          />
+        </div>
+
+        {/* Apply */}
+        <button
+          type="submit"
+          className="rounded-[var(--radius-card)] bg-[var(--color-primary)] text-white text-sm font-medium px-5 py-2 hover:opacity-90 transition-opacity"
+        >
+          {t("filterApplyButton")}
+        </button>
+
+        {/* Clear — only when at least one filter is active */}
+        {(qp.has("admin_id") || qp.has("action_type") || qp.has("date_from") || qp.has("date_to")) && (
+          <ClearFiltersLink label={t("filterResetButton")} />
+        )}
+      </form>
+
+      <div className="rounded-[var(--radius-card)] bg-white dark:bg-[var(--color-surface-dark)] border border-[var(--color-border-light)] dark:border-white/10 shadow p-6">
         {items.length === 0 ? (
           <p className="text-gray-600 dark:text-gray-400">{t("empty")}</p>
         ) : (
@@ -275,7 +388,7 @@ export default async function AuditLogsPage({
                     t
                   );
 
-                  // Requirement 3 — zebra striping: light bg on even rows
+                  // Zebra striping: light bg on even rows
                   const zebraClass =
                     idx % 2 === 0
                       ? "bg-[var(--color-border-light)]/20 dark:bg-white/[0.02]"

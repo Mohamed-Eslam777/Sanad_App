@@ -170,7 +170,16 @@
       "assignedRole": "Assigned role: {role}",
       "revokedRole": "Revoked role: {role}",
       "revokedAllRoles": "Revoked all roles"
-    }
+    },
+    "filterAdminLabel": "Admin",
+    "filterActionLabel": "Action Type",
+    "filterDateFromLabel": "From Date",
+    "filterDateToLabel": "To Date",
+    "filterAllAdmins": "All Admins",
+    "filterAllActions": "All Actions",
+    "filterResetButton": "Clear Filters",
+    "filterApplyButton": "Apply",
+    "dateClearLabel": "Clear"
   },
   "DashboardStates": {
     "errorHeading": "Something went wrong",
