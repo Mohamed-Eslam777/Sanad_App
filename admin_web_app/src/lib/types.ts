@@ -24,6 +24,7 @@ export interface VolunteerAdminView extends UserAdminView {
 export interface AuditLogView {
   id: string;
   admin_id: number;
+  admin_name?: string | null;
   action_type: string;
   target_user_id?: number | null;
   details?: Record<string, unknown> | null;

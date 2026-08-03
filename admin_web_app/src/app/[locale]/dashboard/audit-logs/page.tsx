@@ -293,7 +293,7 @@ export default async function AuditLogsPage({
 
                       {/* Admin */}
                       <td className="py-4 pe-4 text-gray-800 dark:text-gray-200 font-medium whitespace-nowrap">
-                        #{log.admin_id}
+                        {log.admin_name ?? `#${log.admin_id}`}
                       </td>
 
                       {/* Action badge */}
