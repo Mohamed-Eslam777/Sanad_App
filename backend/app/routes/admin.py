@@ -141,6 +141,45 @@ class AuditLogView(BaseModel):
     created_at: Optional[datetime] = None
 
 
+class AuditLogActionTypeCount(BaseModel):
+    """Most frequent action_type within a filtered audit log result set."""
+
+    action_type: str
+    count: int
+
+
+class AuditLogAdminActivity(BaseModel):
+    """Most active admin within a filtered audit log result set."""
+
+    admin_id: int
+    admin_name: Optional[str] = None
+    count: int
+
+
+class AuditLogStats(BaseModel):
+    """Aggregate stats computed over the SAME filtered result set as the
+    paginated items in AuditLogsListResponse (not the full unfiltered table)."""
+
+    most_frequent_action: Optional[AuditLogActionTypeCount] = None
+    most_active_admin: Optional[AuditLogAdminActivity] = None
+    critical_actions_count: int = 0
+
+
+class AuditLogsListResponse(BaseModel):
+    """Dedicated response wrapper for GET /admin/audit-logs.
+
+    Deliberately separate from the generic PaginatedResponse (used by other
+    endpoints) so this endpoint can carry a `stats` field without affecting
+    any other route.
+    """
+
+    items: List[AuditLogView]
+    total: int
+    skip: int
+    limit: int
+    stats: AuditLogStats
+
+
 # ============================================================================
 # INTERNAL HELPERS
 # ============================================================================
@@ -848,9 +887,15 @@ def get_user_image(
 # ============================================================================
 
 
+# Action types considered "critical" / punitive for audit stats purposes.
+# Mirrors the frontend's ACTION_CATEGORY "negative" set in
+# src/app/[locale]/dashboard/audit-logs/page.tsx — keep both in sync if that changes.
+_CRITICAL_AUDIT_ACTION_TYPES = ("suspend", "delete", "reject", "revoke_role", "warn")
+
+
 @router.get(
     "/audit-logs",
-    response_model=PaginatedResponse,
+    response_model=AuditLogsListResponse,
     summary="سجل الإجراءات الإدارية (للقراءة فقط)",
 )
 def list_audit_logs(
@@ -862,7 +907,7 @@ def list_audit_logs(
     limit: int = Query(default=100, ge=1, le=_MAX_PAGE_LIMIT),
     admin: AdminContext = Depends(require_permission("audit_logs", "view")),
     session: Session = Depends(get_session),
-) -> PaginatedResponse:
+) -> AuditLogsListResponse:
     """Return paginated, filterable audit log entries.
 
     Permission: audit_logs.view (super_admin only per permissions matrix).
@@ -921,7 +966,68 @@ def list_audit_logs(
         for row in rows
     ]
 
-    return PaginatedResponse(items=items, total=total, skip=skip, limit=limit)
+    # ── Stats: computed over the SAME filtered set (same where_clause/params) ──
+    freq_row = session.execute(
+        text(
+            f"""
+            SELECT al.action_type, COUNT(*) AS cnt
+            FROM audit_logs al
+            WHERE {where_clause}
+            GROUP BY al.action_type
+            ORDER BY cnt DESC
+            LIMIT 1
+            """
+        ),
+        params,
+    ).fetchone()
+    most_frequent_action = (
+        AuditLogActionTypeCount(action_type=freq_row.action_type, count=freq_row.cnt)
+        if freq_row
+        else None
+    )
+
+    admin_row = session.execute(
+        text(
+            f"""
+            SELECT al.admin_id, u.name AS admin_name, COUNT(*) AS cnt
+            FROM audit_logs al
+            LEFT JOIN "user" u ON al.admin_id = u.id
+            WHERE {where_clause}
+            GROUP BY al.admin_id, u.name
+            ORDER BY cnt DESC
+            LIMIT 1
+            """
+        ),
+        params,
+    ).fetchone()
+    most_active_admin = (
+        AuditLogAdminActivity(
+            admin_id=admin_row.admin_id,
+            admin_name=admin_row.admin_name,
+            count=admin_row.cnt,
+        )
+        if admin_row
+        else None
+    )
+
+    critical_types_sql = ", ".join(f"'{t}'" for t in _CRITICAL_AUDIT_ACTION_TYPES)
+    critical_count: int = session.execute(
+        text(
+            f"""
+            SELECT COUNT(*) FROM audit_logs al
+            WHERE {where_clause} AND al.action_type IN ({critical_types_sql})
+            """
+        ),
+        params,
+    ).scalar() or 0
+
+    stats = AuditLogStats(
+        most_frequent_action=most_frequent_action,
+        most_active_admin=most_active_admin,
+        critical_actions_count=critical_count,
+    )
+
+    return AuditLogsListResponse(items=items, total=total, skip=skip, limit=limit, stats=stats)
 
 
 # ============================================================================
