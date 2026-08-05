@@ -179,7 +179,10 @@
     "filterAllActions": "جميع الإجراءات",
     "filterResetButton": "مسح الفلاتر",
     "filterApplyButton": "تطبيق",
-    "dateClearLabel": "مسح"
+    "dateClearLabel": "مسح",
+    "detailsViewButton": "عرض البيانات الكاملة",
+    "detailsModalTitle": "البيانات الكاملة للإجراء",
+    "detailsCloseButton": "إغلاق"
   },
   "DashboardStates": {
     "errorHeading": "حدث خطأ ما",

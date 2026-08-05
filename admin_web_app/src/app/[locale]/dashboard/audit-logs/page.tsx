@@ -5,6 +5,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { FilterSelect } from "@/components/filter-select";
 import { DatePicker } from "@/components/date-picker";
 import { ClearFiltersLink } from "./audit-logs-filters";
+import { AuditLogDetailCell } from "./audit-log-detail-cell";
 import {
   CheckCircle,
   ShieldCheck,
@@ -420,11 +421,14 @@ export default async function AuditLogsPage({
                       </td>
 
                       {/* Details */}
-                      <td
-                        className="py-4 text-gray-600 dark:text-gray-400 truncate max-w-0"
-                        title={detailText !== "-" ? detailText : undefined}
-                      >
-                        {detailText}
+                      <td className="py-4 text-gray-600 dark:text-gray-400 max-w-0">
+                        <AuditLogDetailCell
+                          formattedText={detailText}
+                          rawDetails={log.details as Record<string, unknown> | null}
+                          viewLabel={t("detailsViewButton")}
+                          modalTitle={t("detailsModalTitle")}
+                          closeLabel={t("detailsCloseButton")}
+                        />
                       </td>
                     </tr>
                   );

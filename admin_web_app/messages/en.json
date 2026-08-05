@@ -179,7 +179,10 @@
     "filterAllActions": "All Actions",
     "filterResetButton": "Clear Filters",
     "filterApplyButton": "Apply",
-    "dateClearLabel": "Clear"
+    "dateClearLabel": "Clear",
+    "detailsViewButton": "View full data",
+    "detailsModalTitle": "Full action data",
+    "detailsCloseButton": "Close"
   },
   "DashboardStates": {
     "errorHeading": "Something went wrong",
