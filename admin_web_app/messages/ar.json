@@ -186,7 +186,10 @@
     "statsFrequentActionLabel": "{action} — الأكثر تكرارًا",
     "statsActiveAdminLabel": "{admin} — الأكثر نشاطًا",
     "statsCriticalActionsLabel": "إجراءات حرجة ({percent}٪ من النتائج)",
-    "statsNoData": "لا توجد بيانات"
+    "statsNoData": "لا توجد بيانات",
+    "exportCsv": "تصدير CSV",
+    "exporting": "جارٍ التصدير...",
+    "exportErrorGeneric": "حدث خطأ أثناء التصدير، حاول مرة أخرى"
   },
   "DashboardStates": {
     "errorHeading": "حدث خطأ ما",

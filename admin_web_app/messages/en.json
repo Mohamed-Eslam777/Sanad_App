@@ -186,7 +186,10 @@
     "statsFrequentActionLabel": "{action} — most frequent",
     "statsActiveAdminLabel": "{admin} — most active",
     "statsCriticalActionsLabel": "Critical actions ({percent}% of results)",
-    "statsNoData": "No data"
+    "statsNoData": "No data",
+    "exportCsv": "Export CSV",
+    "exporting": "Exporting...",
+    "exportErrorGeneric": "An error occurred during export, please try again"
   },
   "DashboardStates": {
     "errorHeading": "Something went wrong",

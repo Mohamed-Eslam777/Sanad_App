@@ -7,6 +7,7 @@ import { FilterSelect } from "@/components/filter-select";
 import { DatePicker } from "@/components/date-picker";
 import { ClearFiltersLink } from "./audit-logs-filters";
 import { AuditLogDetailCell } from "./audit-log-detail-cell";
+import { ExportCsvButton } from "./export-csv-button";
 import {
   CheckCircle,
   ShieldCheck,
@@ -393,6 +394,9 @@ export default async function AuditLogsPage({
         {(qp.has("admin_id") || qp.has("action_type") || qp.has("date_from") || qp.has("date_to")) && (
           <ClearFiltersLink label={t("filterResetButton")} />
         )}
+
+        {/* Export CSV */}
+        {total > 0 && <ExportCsvButton />}
       </form>
 
       {statsCards.length > 0 && (
