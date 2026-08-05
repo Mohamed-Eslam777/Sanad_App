@@ -24,6 +24,9 @@ Architecture note: Docker-compatible imports (relative from app.*).
 
 from __future__ import annotations
 
+import csv
+import io
+import json
 import logging
 import os
 import re
@@ -32,7 +35,7 @@ from pathlib import Path
 from typing import Any, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field as PydanticField
 from sqlalchemy import func, or_, text
 from sqlmodel import Session, select
@@ -53,6 +56,7 @@ router = APIRouter(prefix="/admin", tags=["Admin"])
 # ---------------------------------------------------------------------------
 
 _MAX_PAGE_LIMIT = 200
+_MAX_EXPORT_ROWS = 5000
 _STALE_REQUEST_HOURS = 24  # pending request with no volunteer after this → stale
 
 
@@ -893,6 +897,33 @@ def get_user_image(
 _CRITICAL_AUDIT_ACTION_TYPES = ("suspend", "delete", "reject", "revoke_role", "warn")
 
 
+def _build_audit_log_filters(
+    admin_id: Optional[int],
+    action_type: Optional[str],
+    date_from: Optional[datetime],
+    date_to: Optional[datetime],
+) -> tuple[str, dict]:
+    """Build a parameterized WHERE clause + params dict for audit_logs queries.
+    Shared by list_audit_logs and export_audit_logs to avoid duplicating
+    security-reviewed SQL construction. All user-supplied values are bound
+    as parameters — never interpolated into the SQL string."""
+    conditions = ["1=1"]
+    params: dict[str, Any] = {}
+    if admin_id is not None:
+        conditions.append("al.admin_id = :admin_id")
+        params["admin_id"] = admin_id
+    if action_type is not None:
+        conditions.append("al.action_type = :action_type")
+        params["action_type"] = action_type
+    if date_from is not None:
+        conditions.append("al.created_at >= :date_from")
+        params["date_from"] = date_from.isoformat()
+    if date_to is not None:
+        conditions.append("al.created_at <= :date_to")
+        params["date_to"] = date_to.isoformat()
+    return " AND ".join(conditions), params
+
+
 @router.get(
     "/audit-logs",
     response_model=AuditLogsListResponse,
@@ -915,24 +946,12 @@ def list_audit_logs(
     """
     limit = _clamp_limit(limit)
 
-    # Build WHERE clauses dynamically with parameterized bindings
-    conditions = ["1=1"]
-    params: dict[str, Any] = {"lim": limit, "off": skip}
-
-    if admin_id is not None:
-        conditions.append("al.admin_id = :admin_id")
-        params["admin_id"] = admin_id
-    if action_type is not None:
-        conditions.append("al.action_type = :action_type")
-        params["action_type"] = action_type
-    if date_from is not None:
-        conditions.append("al.created_at >= :date_from")
-        params["date_from"] = date_from.isoformat()
-    if date_to is not None:
-        conditions.append("al.created_at <= :date_to")
-        params["date_to"] = date_to.isoformat()
-
-    where_clause = " AND ".join(conditions)
+    # Build WHERE clauses via shared helper (parameterized — no string interpolation)
+    where_clause, params = _build_audit_log_filters(
+        admin_id, action_type, date_from, date_to
+    )
+    params["lim"] = limit
+    params["off"] = skip
 
     total: int = session.execute(
         text(f"SELECT COUNT(*) FROM audit_logs al WHERE {where_clause}"),
@@ -1028,6 +1047,84 @@ def list_audit_logs(
     )
 
     return AuditLogsListResponse(items=items, total=total, skip=skip, limit=limit, stats=stats)
+
+
+@router.get(
+    "/audit-logs/export",
+    summary="تصدير سجل الإجراءات الإدارية كملف CSV (يطابق كل النتائج المفلترة)",
+)
+def export_audit_logs(
+    admin_id: Optional[int] = Query(default=None),
+    action_type: Optional[str] = Query(default=None),
+    date_from: Optional[datetime] = Query(default=None),
+    date_to: Optional[datetime] = Query(default=None),
+    admin: AdminContext = Depends(require_permission("audit_logs", "view")),
+    session: Session = Depends(get_session),
+) -> StreamingResponse:
+    """Export ALL audit log rows matching the given filters as CSV.
+    Refuses (400) if the matching row count exceeds _MAX_EXPORT_ROWS, asking the
+    caller to narrow their filters — never silently truncates a large export.
+    """
+    where_clause, params = _build_audit_log_filters(
+        admin_id, action_type, date_from, date_to
+    )
+
+    row_count: int = session.execute(
+        text(f"SELECT COUNT(*) FROM audit_logs al WHERE {where_clause}"),
+        params,
+    ).scalar() or 0
+
+    if row_count > _MAX_EXPORT_ROWS:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"عدد النتائج ({row_count}) يتجاوز الحد الأقصى للتصدير "
+                f"({_MAX_EXPORT_ROWS}). يرجى تضييق نطاق الفلاتر."
+            ),
+        )
+
+    rows = session.execute(
+        text(
+            f"""
+            SELECT al.id, al.created_at, al.admin_id, u.name AS admin_name,
+                   al.action_type, al.target_user_id, al.details
+            FROM audit_logs al
+            LEFT JOIN "user" u ON al.admin_id = u.id
+            WHERE {where_clause}
+            ORDER BY al.created_at DESC
+            """
+        ),
+        params,
+    ).fetchall()
+
+    buffer = io.StringIO()
+    buffer.write("\ufeff")  # UTF-8 BOM so Excel renders Arabic text correctly
+    writer = csv.writer(buffer)
+    writer.writerow(
+        ["id", "created_at", "admin_id", "admin_name", "action_type",
+         "target_user_id", "details"]
+    )
+    for row in rows:
+        writer.writerow(
+            [
+                row.id,
+                row.created_at.isoformat() if row.created_at else "",
+                row.admin_id,
+                row.admin_name or "",
+                row.action_type,
+                row.target_user_id if row.target_user_id is not None else "",
+                json.dumps(row.details, ensure_ascii=False) if row.details else "",
+            ]
+        )
+    buffer.seek(0)
+
+    return StreamingResponse(
+        iter([buffer.getvalue()]),
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": "attachment; filename=audit_logs_export.csv"
+        },
+    )
 
 
 # ============================================================================
