@@ -70,3 +70,24 @@ export interface ReportAdminView {
   admin_notes?: string | null;
   help_request_id?: number | null;
 }
+
+export interface AuditLogActionTypeCount {
+  action_type: string;
+  count: number;
+}
+
+export interface AuditLogAdminActivity {
+  admin_id: number;
+  admin_name?: string | null;
+  count: number;
+}
+
+export interface AuditLogStats {
+  most_frequent_action?: AuditLogActionTypeCount | null;
+  most_active_admin?: AuditLogAdminActivity | null;
+  critical_actions_count: number;
+}
+
+export interface AuditLogsListResponse extends PaginatedResponse<AuditLogView> {
+  stats: AuditLogStats;
+}

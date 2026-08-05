@@ -182,7 +182,11 @@
     "dateClearLabel": "مسح",
     "detailsViewButton": "عرض البيانات الكاملة",
     "detailsModalTitle": "البيانات الكاملة للإجراء",
-    "detailsCloseButton": "إغلاق"
+    "detailsCloseButton": "إغلاق",
+    "statsFrequentActionLabel": "{action} — الأكثر تكرارًا",
+    "statsActiveAdminLabel": "{admin} — الأكثر نشاطًا",
+    "statsCriticalActionsLabel": "إجراءات حرجة ({percent}٪ من النتائج)",
+    "statsNoData": "لا توجد بيانات"
   },
   "DashboardStates": {
     "errorHeading": "حدث خطأ ما",

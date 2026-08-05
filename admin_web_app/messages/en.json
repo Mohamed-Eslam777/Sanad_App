@@ -182,7 +182,11 @@
     "dateClearLabel": "Clear",
     "detailsViewButton": "View full data",
     "detailsModalTitle": "Full action data",
-    "detailsCloseButton": "Close"
+    "detailsCloseButton": "Close",
+    "statsFrequentActionLabel": "{action} — most frequent",
+    "statsActiveAdminLabel": "{admin} — most active",
+    "statsCriticalActionsLabel": "Critical actions ({percent}% of results)",
+    "statsNoData": "No data"
   },
   "DashboardStates": {
     "errorHeading": "Something went wrong",

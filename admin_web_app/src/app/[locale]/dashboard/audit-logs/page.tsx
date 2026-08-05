@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { fetchWithPermission } from "@/lib/dal";
-import type { PaginatedResponse, AuditLogView, UserAdminView } from "@/lib/types";
+import type { PaginatedResponse, AuditLogView, UserAdminView, AuditLogsListResponse } from "@/lib/types";
+import { StatCard } from "@/components/dashboard/stat-card";
 import { Pagination } from "@/components/ui/pagination";
 import { FilterSelect } from "@/components/filter-select";
 import { DatePicker } from "@/components/date-picker";
@@ -19,6 +20,8 @@ import {
   MessageSquare,
   Eye,
   XSquare,
+  TrendingUp,
+  UserCog,
 } from "lucide-react";
 
 // ─────────────────────────────────────────────
@@ -248,7 +251,7 @@ export default async function AuditLogsPage({
     : [];
 
   // ── Main data fetch ───────────────────────────────────────────────────────
-  const result = await fetchWithPermission<PaginatedResponse<AuditLogView>>(
+  const result = await fetchWithPermission<AuditLogsListResponse>(
     locale,
     `/admin/audit-logs?${qp.toString()}`
   );
@@ -266,7 +269,50 @@ export default async function AuditLogsPage({
     );
   }
 
-  const { items, total } = result.data;
+  const { items, total, stats } = result.data;
+
+  const criticalPercent =
+    total > 0 ? Math.round((stats.critical_actions_count / total) * 100) : 0;
+
+  const statsCards =
+    total > 0
+      ? [
+          {
+            key: "frequentAction",
+            value: stats.most_frequent_action?.count ?? 0,
+            label: stats.most_frequent_action
+              ? t("statsFrequentActionLabel", {
+                  action: t(
+                    (ACTION_TYPE_KEYS[stats.most_frequent_action.action_type] ??
+                      "actionUnknown") as Parameters<typeof t>[0]
+                  ),
+                })
+              : t("statsNoData"),
+            icon: <TrendingUp className="h-5 w-5" />,
+            color: "#3B82F6",
+          },
+          {
+            key: "activeAdmin",
+            value: stats.most_active_admin?.count ?? 0,
+            label: stats.most_active_admin
+              ? t("statsActiveAdminLabel", {
+                  admin:
+                    stats.most_active_admin.admin_name ??
+                    `#${stats.most_active_admin.admin_id}`,
+                })
+              : t("statsNoData"),
+            icon: <UserCog className="h-5 w-5" />,
+            color: "#008080",
+          },
+          {
+            key: "criticalActions",
+            value: stats.critical_actions_count,
+            label: t("statsCriticalActionsLabel", { percent: criticalPercent }),
+            icon: <AlertTriangle className="h-5 w-5" />,
+            color: "#EF4444",
+          },
+        ]
+      : [];
 
   // ── Requirement 3: build action type options with translated labels ────────
   const actionTypeOptions = Object.entries(ACTION_TYPE_KEYS).map(
@@ -348,6 +394,22 @@ export default async function AuditLogsPage({
           <ClearFiltersLink label={t("filterResetButton")} />
         )}
       </form>
+
+      {statsCards.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+          {statsCards.map((card, i) => (
+            <StatCard
+              key={card.key}
+              value={card.value}
+              label={card.label}
+              icon={card.icon}
+              accentColor={card.color}
+              locale={locale}
+              index={i}
+            />
+          ))}
+        </div>
+      )}
 
       <div className="rounded-[var(--radius-card)] bg-white dark:bg-[var(--color-surface-dark)] border border-[var(--color-border-light)] dark:border-white/10 shadow p-6">
         {items.length === 0 ? (
