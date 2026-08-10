@@ -34,6 +34,22 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, List, Optional
 
+import arabic_reshaper
+from bidi.algorithm import get_display
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import cm, inch
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import (
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field as PydanticField
@@ -57,7 +73,10 @@ router = APIRouter(prefix="/admin", tags=["Admin"])
 
 _MAX_PAGE_LIMIT = 200
 _MAX_EXPORT_ROWS = 5000
-_STALE_REQUEST_HOURS = 24  # pending request with no volunteer after this → stale
+_STALE_REQUEST_HOURS = 24
+
+_AMIRI_FONT_PATH = Path(__file__).parent.parent / "assets" / "fonts" / "Amiri-Regular.ttf"
+pdfmetrics.registerFont(TTFont("Amiri", str(_AMIRI_FONT_PATH)))
 
 
 # ============================================================================
@@ -891,6 +910,20 @@ def get_user_image(
 # ============================================================================
 
 
+# ── Arabic text shaping helper ───────────────────────────────────────────────
+def _shape_ar(text: str) -> str:
+    """Reshape + reorder Arabic text for correct rendering in reportlab.
+
+    reportlab does not handle Arabic glyph joining or RTL bidi reordering
+    automatically, so every Arabic string must pass through this helper before
+    being inserted into a Paragraph or Table cell.
+    """
+    if not text:
+        return ""
+    reshaped = arabic_reshaper.reshape(str(text))
+    return get_display(reshaped)
+
+
 # Action types considered "critical" / punitive for audit stats purposes.
 # Mirrors the frontend's ACTION_CATEGORY "negative" set in
 # src/app/[locale]/dashboard/audit-logs/page.tsx — keep both in sync if that changes.
@@ -922,6 +955,77 @@ def _build_audit_log_filters(
         conditions.append("al.created_at <= :date_to")
         params["date_to"] = date_to.isoformat()
     return " AND ".join(conditions), params
+
+
+def _compute_audit_log_stats(
+    session: Session, where_clause: str, params: dict
+) -> "AuditLogStats":
+    """Compute the three audit-log statistics over ALL rows matching where_clause.
+
+    Shared by list_audit_logs (paginated view) and export_audit_logs_pdf so that
+    both always show stats over the full filtered set, not just the current page.
+    params must NOT contain 'lim'/'off' — those keys are irrelevant here and
+    callers should pass a copy without them.
+    """
+    freq_row = session.execute(
+        text(
+            f"""
+            SELECT al.action_type, COUNT(*) AS cnt
+            FROM audit_logs al
+            WHERE {where_clause}
+            GROUP BY al.action_type
+            ORDER BY cnt DESC
+            LIMIT 1
+            """
+        ),
+        params,
+    ).fetchone()
+    most_frequent_action = (
+        AuditLogActionTypeCount(action_type=freq_row.action_type, count=freq_row.cnt)
+        if freq_row
+        else None
+    )
+
+    admin_row = session.execute(
+        text(
+            f"""
+            SELECT al.admin_id, u.name AS admin_name, COUNT(*) AS cnt
+            FROM audit_logs al
+            LEFT JOIN "user" u ON al.admin_id = u.id
+            WHERE {where_clause}
+            GROUP BY al.admin_id, u.name
+            ORDER BY cnt DESC
+            LIMIT 1
+            """
+        ),
+        params,
+    ).fetchone()
+    most_active_admin = (
+        AuditLogAdminActivity(
+            admin_id=admin_row.admin_id,
+            admin_name=admin_row.admin_name,
+            count=admin_row.cnt,
+        )
+        if admin_row
+        else None
+    )
+
+    critical_types_sql = ", ".join(f"'{t}'" for t in _CRITICAL_AUDIT_ACTION_TYPES)
+    critical_count: int = session.execute(
+        text(
+            f"""
+            SELECT COUNT(*) FROM audit_logs al
+            WHERE {where_clause} AND al.action_type IN ({critical_types_sql})
+            """
+        ),
+        params,
+    ).scalar() or 0
+
+    return AuditLogStats(
+        most_frequent_action=most_frequent_action,
+        most_active_admin=most_active_admin,
+        critical_actions_count=critical_count,
+    )
 
 
 @router.get(
@@ -985,66 +1089,10 @@ def list_audit_logs(
         for row in rows
     ]
 
-    # ── Stats: computed over the SAME filtered set (same where_clause/params) ──
-    freq_row = session.execute(
-        text(
-            f"""
-            SELECT al.action_type, COUNT(*) AS cnt
-            FROM audit_logs al
-            WHERE {where_clause}
-            GROUP BY al.action_type
-            ORDER BY cnt DESC
-            LIMIT 1
-            """
-        ),
-        params,
-    ).fetchone()
-    most_frequent_action = (
-        AuditLogActionTypeCount(action_type=freq_row.action_type, count=freq_row.cnt)
-        if freq_row
-        else None
-    )
-
-    admin_row = session.execute(
-        text(
-            f"""
-            SELECT al.admin_id, u.name AS admin_name, COUNT(*) AS cnt
-            FROM audit_logs al
-            LEFT JOIN "user" u ON al.admin_id = u.id
-            WHERE {where_clause}
-            GROUP BY al.admin_id, u.name
-            ORDER BY cnt DESC
-            LIMIT 1
-            """
-        ),
-        params,
-    ).fetchone()
-    most_active_admin = (
-        AuditLogAdminActivity(
-            admin_id=admin_row.admin_id,
-            admin_name=admin_row.admin_name,
-            count=admin_row.cnt,
-        )
-        if admin_row
-        else None
-    )
-
-    critical_types_sql = ", ".join(f"'{t}'" for t in _CRITICAL_AUDIT_ACTION_TYPES)
-    critical_count: int = session.execute(
-        text(
-            f"""
-            SELECT COUNT(*) FROM audit_logs al
-            WHERE {where_clause} AND al.action_type IN ({critical_types_sql})
-            """
-        ),
-        params,
-    ).scalar() or 0
-
-    stats = AuditLogStats(
-        most_frequent_action=most_frequent_action,
-        most_active_admin=most_active_admin,
-        critical_actions_count=critical_count,
-    )
+    # ── Stats: computed over the SAME filtered set ──
+    # Pass a copy without lim/off — the stats queries don't need them
+    stats_params = {k: v for k, v in params.items() if k not in ("lim", "off")}
+    stats = _compute_audit_log_stats(session, where_clause, stats_params)
 
     return AuditLogsListResponse(items=items, total=total, skip=skip, limit=limit, stats=stats)
 
@@ -1123,6 +1171,229 @@ def export_audit_logs(
         media_type="text/csv",
         headers={
             "Content-Disposition": "attachment; filename=audit_logs_export.csv"
+        },
+    )
+
+
+@router.get(
+    "/audit-logs/export/pdf",
+    summary="تصدير تقرير ملخص لسجل الإجراءات كـ PDF",
+)
+def export_audit_logs_pdf(
+    admin_id: Optional[int] = Query(default=None),
+    action_type: Optional[str] = Query(default=None),
+    date_from: Optional[datetime] = Query(default=None),
+    date_to: Optional[datetime] = Query(default=None),
+    admin: AdminContext = Depends(require_permission("audit_logs", "view")),
+    session: Session = Depends(get_session),
+) -> StreamingResponse:
+    """Generate a summarised Arabic PDF report for audit log entries matching
+    the given filters.  Always includes statistics over ALL matching rows;
+    table rows are capped at the newest 100."""
+
+
+
+    # ── 2. Filters & count ─────────────────────────────────────────────────
+    where_clause, params = _build_audit_log_filters(
+        admin_id, action_type, date_from, date_to
+    )
+
+    total: int = session.execute(
+        text(f"SELECT COUNT(*) FROM audit_logs al WHERE {where_clause}"),
+        params,
+    ).scalar() or 0
+
+    # ── 3. Stats over ALL matching rows ────────────────────────────────────
+    stats = _compute_audit_log_stats(session, where_clause, params)
+
+    # ── 4. Newest 100 rows for the table ──────────────────────────────────
+    _PDF_ROW_LIMIT = 100
+    pdf_params = dict(params, lim=_PDF_ROW_LIMIT)
+    rows = session.execute(
+        text(
+            f"""
+            SELECT al.id, al.created_at, al.admin_id, u.name AS admin_name,
+                   al.action_type, al.target_user_id, al.details
+            FROM audit_logs al
+            LEFT JOIN "user" u ON al.admin_id = u.id
+            WHERE {where_clause}
+            ORDER BY al.created_at DESC
+            LIMIT :lim
+            """
+        ),
+        pdf_params,
+    ).fetchall()
+
+    # ── 5. Build PDF in memory ─────────────────────────────────────────────
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buf,
+        pagesize=A4,
+        rightMargin=1.5 * cm,
+        leftMargin=1.5 * cm,
+        topMargin=1.5 * cm,
+        bottomMargin=1.5 * cm,
+    )
+
+
+    rtl_base = ParagraphStyle(
+        "RTLBase",
+        fontName="Amiri",
+        fontSize=11,
+        leading=16,
+        alignment=2,  # TA_RIGHT
+        wordWrap="RTL",
+    )
+    title_style = ParagraphStyle(
+        "Title", parent=rtl_base, fontSize=16, leading=22, spaceAfter=6
+    )
+    section_style = ParagraphStyle(
+        "Section", parent=rtl_base, fontSize=12, leading=18, spaceBefore=8, spaceAfter=4
+    )
+    body_style = ParagraphStyle(
+        "Body", parent=rtl_base, fontSize=10, leading=14
+    )
+    warn_style = ParagraphStyle(
+        "Warn", parent=rtl_base, fontSize=10, leading=14,
+        backColor=colors.HexColor("#FFF3CD"), borderPadding=4
+    )
+    cell_style = ParagraphStyle(
+        "Cell", parent=rtl_base, fontSize=8, leading=11
+    )
+
+    story: list = []
+
+    # Title
+    story.append(Paragraph(_shape_ar("سجل الإجراءات الإدارية"), title_style))
+
+    # Generation timestamp
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    story.append(Paragraph(_shape_ar(f"تاريخ التوليد: {now_str}"), body_style))
+    story.append(Spacer(1, 0.3 * cm))
+
+    # Active filters description
+    filter_parts: list[str] = []
+    if admin_id is not None:
+        filter_parts.append(f"المشرف رقم {admin_id}")
+    if action_type:
+        filter_parts.append(f"نوع الإجراء: {action_type}")
+    if date_from:
+        filter_parts.append(f"من: {date_from.date()}")
+    if date_to:
+        filter_parts.append(f"حتى: {date_to.date()}")
+    filters_text = " | ".join(filter_parts) if filter_parts else "بدون فلاتر"
+    story.append(Paragraph(_shape_ar(f"الفلاتر المطبّقة: {filters_text}"), body_style))
+    story.append(Spacer(1, 0.4 * cm))
+
+    story.append(Paragraph(_shape_ar("الإحصائيات"), section_style))
+
+    mfa_label = ""
+    if stats.most_frequent_action:
+        mfa = stats.most_frequent_action
+        mfa_label = _shape_ar(f"الإجراء الأكثر تكرارًا: {mfa.action_type}") + " " + _shape_ar(f"({mfa.count} مرة)")
+
+    maa_label = ""
+    if stats.most_active_admin:
+        maa = stats.most_active_admin
+        name = maa.admin_name or f"#{maa.admin_id}"
+        maa_label = _shape_ar(f"المشرف الأكثر نشاطًا: {name}") + " " + _shape_ar(f"({maa.count} إجراء)")
+
+    critical_label = _shape_ar(f"عدد الإجراءات الحرجة: {stats.critical_actions_count}")
+
+    stat_cell_style = ParagraphStyle(
+        "StatCell",
+        parent=rtl_base,
+        fontSize=9,
+        leading=13,
+        alignment=1,
+    )
+
+    stats_table = Table(
+        [[Paragraph(critical_label, stat_cell_style),
+          Paragraph(maa_label, stat_cell_style),
+          Paragraph(mfa_label, stat_cell_style)]],
+        colWidths=[(A4[0] - 3 * cm) / 3] * 3,
+    )
+    stats_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#E0F5F5")),
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("FONTNAME", (0, 0), (-1, -1), "Amiri"),
+        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("TOPPADDING", (0, 0), (-1, -1), 8),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+        ("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#20b2aa")),
+        ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#20b2aa")),
+    ]))
+    story.append(stats_table)
+    story.append(Spacer(1, 0.4 * cm))
+
+    # Truncation warning
+    if total > _PDF_ROW_LIMIT:
+        story.append(Paragraph(
+            _shape_ar(
+                f"معروض أحدث {_PDF_ROW_LIMIT} من إجمالي {total} سجل مطابق "
+                "— للبيانات الكاملة استخدم تصدير CSV"
+            ),
+            warn_style,
+        ))
+        story.append(Spacer(1, 0.3 * cm))
+
+    # Table
+    story.append(Paragraph(_shape_ar("السجلات"), section_style))
+
+    # Header row (RTL column order: date | admin | action | details)
+    header = [
+        Paragraph(_shape_ar("التاريخ"), cell_style),
+        Paragraph(_shape_ar("المشرف"), cell_style),
+        Paragraph(_shape_ar("الإجراء"), cell_style),
+        Paragraph(_shape_ar("التفاصيل"), cell_style),
+    ]
+    table_data = [header]
+    for row in rows:
+        created_str = row.created_at.strftime("%Y-%m-%d %H:%M") if row.created_at else "-"
+        admin_name_str = row.admin_name or f"#{row.admin_id}"
+        details_str = (
+            json.dumps(row.details, ensure_ascii=False) if row.details else "-"
+        )
+        table_data.append([
+            Paragraph(created_str, cell_style),
+            Paragraph(_shape_ar(admin_name_str), cell_style),
+            Paragraph(_shape_ar(row.action_type), cell_style),
+            Paragraph(details_str, cell_style),
+        ])
+
+    tbl = Table(
+        table_data,
+        colWidths=[1.6 * inch, 1.2 * inch, 1.2 * inch, 3.0 * inch],
+        repeatRows=1,
+    )
+    tbl.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#008080")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, -1), "Amiri"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("ALIGN", (0, 0), (-1, -1), "RIGHT"),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.HexColor("#f9f9f9"), colors.white]),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#e0e0e0")),
+        ("TOPPADDING", (0, 0), (-1, -1), 7),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+    ]))
+    story.append(tbl)
+
+    doc.build(story)
+    buf.seek(0)
+
+    return StreamingResponse(
+        iter([buf.read()]),
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": "attachment; filename=audit_logs_report.pdf"
         },
     )
 
