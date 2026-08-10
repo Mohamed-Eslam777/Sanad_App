@@ -189,7 +189,10 @@
     "statsNoData": "لا توجد بيانات",
     "exportCsv": "تصدير CSV",
     "exporting": "جارٍ التصدير...",
-    "exportErrorGeneric": "حدث خطأ أثناء التصدير، حاول مرة أخرى"
+    "exportErrorGeneric": "حدث خطأ أثناء التصدير، حاول مرة أخرى",
+    "export": "تصدير",
+    "exportPdf": "تصدير PDF",
+    "exportPdfError": "حدث خطأ أثناء تصدير PDF"
   },
   "DashboardStates": {
     "errorHeading": "حدث خطأ ما",
