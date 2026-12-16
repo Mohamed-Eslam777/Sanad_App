@@ -54,3 +54,13 @@ mobile_app/.env.bak
 
 # Stray node_modules anywhere in the repo (e.g. docs/node_modules)
 node_modules/
+
+# Local AI tooling files
+/AGENTS.md
+/admin_web_app/AGENTS.md
+/admin_web_app/CLAUDE.md
+/.agents/
+/.skillsrc
+/skills-lock.json
+/.antigravity/
+/mcp-config-snippets/
