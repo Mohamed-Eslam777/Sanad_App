@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
@@ -123,28 +122,22 @@ class AuthRepository {
       request.fields['gender'] = gender;
       request.fields['disability_type'] = disabilityType;
 
-      final idCardExt = idCardImage.name.split('.').last.toLowerCase();
-      final selfieExt = selfieImage.name.split('.').last.toLowerCase();
+      // Resize + WebP before upload (see ImageUtils). The original bytes are
+      // used when the image is already small or compression fails.
+      final preparedIdCard =
+          await ImageUtils.prepare(await idCardImage.readAsBytes());
+      final preparedSelfie =
+          await ImageUtils.prepare(await selfieImage.readAsBytes());
 
-      // Compress images before upload to save bandwidth and server disk space.
-      // Falls back to original bytes if compression fails or is unsupported.
-      final compressedIdCard =
-          await ImageUtils.compressImage(File(idCardImage.path));
-      final compressedSelfie =
-          await ImageUtils.compressImage(File(selfieImage.path));
+      final idCardBytes =
+          preparedIdCard?.bytes ?? await idCardImage.readAsBytes();
+      final selfieBytes =
+          preparedSelfie?.bytes ?? await selfieImage.readAsBytes();
 
-      final idCardBytes = compressedIdCard != null
-          ? await compressedIdCard.readAsBytes()
-          : await idCardImage.readAsBytes();
-      final selfieBytes = compressedSelfie != null
-          ? await compressedSelfie.readAsBytes()
-          : await selfieImage.readAsBytes();
-
-      // Use .jpg extension for compressed output; keep original ext on fallback.
-      final uploadIdCardExt =
-          compressedIdCard != null ? 'jpg' : idCardExt;
-      final uploadSelfieExt =
-          compressedSelfie != null ? 'jpg' : selfieExt;
+      final uploadIdCardExt = preparedIdCard?.extension ??
+          idCardImage.name.split('.').last.toLowerCase();
+      final uploadSelfieExt = preparedSelfie?.extension ??
+          selfieImage.name.split('.').last.toLowerCase();
 
       request.files.add(http.MultipartFile.fromBytes(
         'id_card',
