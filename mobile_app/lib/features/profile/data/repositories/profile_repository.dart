@@ -1,11 +1,12 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:mobile_app/core/config/api_constants.dart';
 import 'package:mobile_app/core/services/api_service.dart';
+import 'package:mobile_app/core/utils/image_utils.dart';
 
 /// Result wrapper for profile operations.
 ///
@@ -67,19 +68,17 @@ class ProfileRepository {
           request.fields['password'] = newPassword;
         }
 
-        // Web uses bytes; native uses file path.
-        if (kIsWeb) {
-          request.files.add(http.MultipartFile.fromBytes(
-            'selfie',
-            await selfieFile.readAsBytes(),
-            filename:
-                'profile_${DateTime.now().millisecondsSinceEpoch}.jpg',
-          ));
-        } else {
-          request.files.add(
-            await http.MultipartFile.fromPath('selfie', selfieFile.path),
-          );
-        }
+        // Resize + WebP before upload, on every platform (see ImageUtils).
+        final original = await selfieFile.readAsBytes();
+        final prepared = await ImageUtils.prepare(original);
+        final extension = prepared?.extension ?? 'jpg';
+        request.files.add(http.MultipartFile.fromBytes(
+          'selfie',
+          prepared?.bytes ?? original,
+          filename:
+              'profile_${DateTime.now().millisecondsSinceEpoch}.$extension',
+          contentType: MediaType('image', prepared?.mimeSubtype ?? 'jpeg'),
+        ));
 
         final streamed = await _apiClient.send(request);
         response = await http.Response.fromStream(streamed);
